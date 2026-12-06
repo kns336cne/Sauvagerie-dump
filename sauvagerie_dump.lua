@@ -1,1524 +1,801 @@
 -- ============================================================
---  SAUVAGERIE GUILD WARS | CHEAT MOBILE | Delta Executor
---  Menu UI custom : rose/noir, tabbed, draggable, sliders
+--  SAUVAGERIE GUILD WARS — FULL DUMPER
+--  Delta Mobile · Luau
+--  Envoie le fichier dump_sauvagerie.txt après execution
 -- ============================================================
 
-local Players        = game:GetService("Players")
-local RunService     = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService   = game:GetService("TweenService")
-local Workspace      = game:GetService("Workspace")
-local CoreGui        = game:GetService("CoreGui")
-
-local lp            = Players.LocalPlayer
-local cam           = Workspace.CurrentCamera
-local mouse         = lp:GetMouse()
+local Players          = game:GetService("Players")
+local RunService       = game:GetService("RunService")
+local ReplicatedStorage= game:GetService("ReplicatedStorage")
+local HttpService      = game:GetService("HttpService")
+local CoreGui          = game:GetService("CoreGui")
+local TweenService     = game:GetService("TweenService")
+local Workspace        = game:GetService("Workspace")
+local lp               = Players.LocalPlayer
 
 -- ============================================================
---  CONFIG (édite ici)
+--  UI PROGRESS
 -- ============================================================
-local CFG = {
-    -- Visual
-    ESP_Enabled      = false,
-    Highlight        = false,
-    Box              = false,
-    Name             = false,
-    Distance         = false,
-    HealthBar        = false,
-    HealthText       = false,
-    Tracer           = false,
-    Skeleton         = false,
-    CouleurSkeleton  = Color3.fromRGB(255, 105, 180),
-    RainbowSkeleton  = false,
-    SkeletonRainbowSpeed = 12,
-    CouleurTracer    = Color3.fromRGB(255, 105, 180),
-    CouleurBox       = Color3.fromRGB(255, 105, 180),
-    RainbowTracer    = false,
-    RainbowBox       = false,
-    ESPDistance      = 2500,
-
-    -- Combat
-    ShowFOV          = true,
-    FOVSize          = 130,
-    FOVColor         = Color3.fromRGB(255, 105, 180),
-    Aimbot           = false,
-    SilentAim        = false,
-    AimUseFOV        = true,
-    SilentUseFOV     = true,
-    AimWallCheck     = false,
-    SilentWallCheck  = true,
-    AimTeamCheck     = true,
-    SilentTeamCheck  = true,
-    AimInstant       = false,
-    SilentMaxDist    = 350,
-    AimLegit         = false,
-    AimSmooth        = 85,
-    AimMaxDist       = 600,
-    AimPart          = "Closest",   -- Head / Torso / Closest
-    SilentPart       = "Head",
-    SilentHitChance  = 100,
-
-    -- Farms
-    RayonZone        = 25,
-    AutoFarm         = false,
-    LockNPC          = false,
-    ZoneSol          = false,
-
-    -- Player
-    SpeedBoost       = false,
-    WalkSpeed        = 50,
-    Noclip           = false,
-    Fly              = false,
-    FlySpeed         = 60,
-    VehicleFly       = false,
-    VehicleFlySpeed  = 80,
-
-    -- Skin
-    Invisible        = false,
-    SkinVoid         = false,
-    RainbowOutfit    = false,
-    OutfitRainbowSpeed = 5,
-    SauvagerieSkin   = false,
-    TenuePerso       = false,
-    TenueReaper      = false,
-    TenueAkatsuki    = false,
-    TenueHamster     = false,
-    Tenue92i         = false,
-    RetirerTenues3D  = false,
-}
-
--- ============================================================
---  COULEURS UI
--- ============================================================
-local PINK   = Color3.fromRGB(255, 90, 170)
-local DARK   = Color3.fromRGB(18, 10, 22)
-local PANEL  = Color3.fromRGB(28, 16, 34)
-local BORDER = Color3.fromRGB(220, 50, 140)
-local TEXT   = Color3.fromRGB(240, 240, 240)
-local DIMTEXT= Color3.fromRGB(160, 140, 165)
-local GREEN  = Color3.fromRGB(80, 220, 100)
-local RED    = Color3.fromRGB(220, 60, 60)
-local BLUE   = Color3.fromRGB(80, 130, 220)
-
--- ============================================================
---  HELPERS
--- ============================================================
-local function lerp(a, b, t) return a + (b - a) * t end
-
-local function worldToScreen(pos)
-    local s, v = pcall(function() return cam:WorldToViewportPoint(pos) end)
-    if s and v.Z > 0 then return Vector2.new(v.X, v.Y), true end
-    return Vector2.new(0,0), false
+if CoreGui:FindFirstChild("DumperUI") then
+    CoreGui:FindFirstChild("DumperUI"):Destroy()
 end
 
-local function getTeam(p)
-    return p and p.Team or nil
-end
+local sg = Instance.new("ScreenGui")
+sg.Name           = "DumperUI"
+sg.ResetOnSpawn   = false
+sg.IgnoreGuiInset = true
+sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+sg.Parent         = CoreGui
 
-local function isSameTeam(p)
-    return getTeam(p) == getTeam(lp)
-end
-
-local function getChar(p)
-    return p and p.Character
-end
-
-local function getRootPart(p)
-    local c = getChar(p)
-    return c and c:FindFirstChild("HumanoidRootPart")
-end
-
-local function getHead(p)
-    local c = getChar(p)
-    return c and c:FindFirstChild("Head")
-end
-
-local function getHum(p)
-    local c = getChar(p)
-    return c and c:FindFirstChildOfClass("Humanoid")
-end
-
-local function isAlive(p)
-    local h = getHum(p)
-    return h and h.Health > 0
-end
-
-local function wallCheck(origin, target)
-    local dir = (target - origin).Unit * (target - origin).Magnitude
-    local ray  = RaycastParams.new()
-    ray.FilterType = Enum.RaycastFilterType.Exclude
-    local lc = getChar(lp)
-    if lc then ray.FilterDescendantsInstances = {lc} end
-    local res = Workspace:Raycast(origin, dir, ray)
-    if not res then return true end
-    local hit = res.Instance
-    local inChar = false
-    for _, pl in ipairs(Players:GetPlayers()) do
-        local c = getChar(pl)
-        if c and hit:IsDescendantOf(c) then inChar = true break end
-    end
-    return inChar
-end
-
--- ============================================================
---  DRAWING POOL
--- ============================================================
-local drawings = {}
-local function newDraw(cls, props)
-    local d = Drawing.new(cls)
-    for k,v in pairs(props) do d[k] = v end
-    table.insert(drawings, d)
-    return d
-end
-
-local function clearDrawings()
-    for _, d in ipairs(drawings) do pcall(function() d:Remove() end) end
-    drawings = {}
-end
-
--- ============================================================
---  ESP DATA
--- ============================================================
-local espData = {}
-
-local BONES = {
-    {"Head","UpperTorso"},{"UpperTorso","LowerTorso"},
-    {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
-    {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},
-    {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
-    {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
-}
-
-local function ensureESP(p)
-    if espData[p] then return end
-    local d = {
-        box       = newDraw("Square",{Visible=false,Color=CFG.CouleurBox,Thickness=1.5,Filled=false}),
-        name      = newDraw("Text",  {Visible=false,Color=TEXT,Size=13,Font=Drawing.Fonts.UI,Outline=true}),
-        distance  = newDraw("Text",  {Visible=false,Color=DIMTEXT,Size=11,Font=Drawing.Fonts.UI,Outline=true}),
-        healthBg  = newDraw("Square",{Visible=false,Color=Color3.fromRGB(0,0,0),Thickness=1,Filled=true}),
-        healthFg  = newDraw("Square",{Visible=false,Color=GREEN,Thickness=1,Filled=true}),
-        healthTxt = newDraw("Text",  {Visible=false,Color=TEXT,Size=10,Font=Drawing.Fonts.UI,Outline=true}),
-        tracer    = newDraw("Line",  {Visible=false,Color=CFG.CouleurTracer,Thickness=1}),
-        highlight = nil,
-        bones     = {},
-    }
-    for _ = 1, #BONES do
-        table.insert(d.bones, newDraw("Line",{Visible=false,Color=CFG.CouleurSkeleton,Thickness=1}))
-    end
-    espData[p] = d
-end
-
-local function removeESP(p)
-    local d = espData[p]
-    if not d then return end
-    for _, obj in pairs(d) do
-        if type(obj) == "table" then
-            for _, l in ipairs(obj) do pcall(function() l:Remove() end) end
-        elseif typeof(obj) == "Instance" then
-            pcall(function() obj:Destroy() end)
-        elseif obj and typeof(obj) ~= "boolean" then
-            pcall(function() obj:Remove() end)
-        end
-    end
-    espData[p] = nil
-end
-
--- ============================================================
---  FOV CIRCLE
--- ============================================================
-local fovCircle = newDraw("Circle",{
-    Visible   = CFG.ShowFOV,
-    Color     = CFG.FOVColor,
-    Thickness = 1.5,
-    Filled    = false,
-    NumSides  = 64,
-    Radius    = CFG.FOVSize,
-})
-
--- ============================================================
---  CLOSEST TARGET UTIL
--- ============================================================
-local function getClosestTarget(useFov, maxDist, wallCheck_, teamCheck)
-    local vp     = cam.ViewportSize
-    local center = Vector2.new(vp.X/2, vp.Y/2)
-    local best, bestDist = nil, math.huge
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p == lp then continue end
-        if teamCheck and isSameTeam(p) then continue end
-        if not isAlive(p) then continue end
-        local root = getRootPart(p)
-        if not root then continue end
-        local dist3d = (root.Position - cam.CFrame.Position).Magnitude
-        if dist3d > maxDist then continue end
-        local sp, vis = worldToScreen(root.Position)
-        if not vis then continue end
-        local d2 = (sp - center).Magnitude
-        if useFov and d2 > CFG.FOVSize then continue end
-        if wallCheck_ and not wallCheck(cam.CFrame.Position, root.Position) then continue end
-        if d2 < bestDist then bestDist = d2 best = p end
-    end
-    return best
-end
-
-local function getPartPos(p, part)
-    local c = getChar(p)
-    if not c then return nil end
-    if part == "Closest" then
-        local vp = cam.ViewportSize
-        local center = Vector2.new(vp.X/2, vp.Y/2)
-        local best, bd = nil, math.huge
-        for _, pt in ipairs({"Head","UpperTorso","HumanoidRootPart"}) do
-            local b = c:FindFirstChild(pt)
-            if b then
-                local sp, v = worldToScreen(b.Position)
-                if v then
-                    local d = (sp - center).Magnitude
-                    if d < bd then bd = d best = b end
-                end
-            end
-        end
-        return best and best.Position
-    else
-        local b = c:FindFirstChild(part)
-        return b and b.Position
-    end
-end
-
--- ============================================================
---  AIMBOT
--- ============================================================
-local function runAimbot()
-    if not CFG.Aimbot then return end
-    local target = getClosestTarget(CFG.AimUseFOV, CFG.AimMaxDist, CFG.AimWallCheck, CFG.AimTeamCheck)
-    if not target then return end
-    local pos = getPartPos(target, CFG.AimPart)
-    if not pos then return end
-    if CFG.AimInstant then
-        cam.CFrame = CFrame.new(cam.CFrame.Position, pos)
-        return
-    end
-    local sp  = worldToScreen(pos)
-    local vp  = cam.ViewportSize
-    local center = Vector2.new(vp.X/2, vp.Y/2)
-    local smooth = math.clamp(CFG.AimSmooth, 1, 100) / 100
-    local delta  = (sp - center) * (1 - smooth) * 0.1
-    -- move camera via CFrame interpolation
-    local lookAt = pos + Vector3.new(delta.X * 0.01, -delta.Y * 0.01, 0)
-    cam.CFrame = CFrame.new(cam.CFrame.Position, lookAt)
-end
-
--- ============================================================
---  SILENT AIM
--- ============================================================
-local silentTarget = nil
-
-local function hookSilentAim()
-    local orig = game:GetService("Players").LocalPlayer
-    -- Delta executor hookshot via namecall hook
-    local mt = getrawmetatable(game)
-    if not mt then return end
-    local old_namecall
-    local ok = pcall(function()
-        setreadonly(mt, false)
-        old_namecall = mt.__namecall
-        mt.__namecall = newcclosure(function(self, ...)
-            local method = getnamecallmethod()
-            if CFG.SilentAim and method == "FireServer" then
-                local args = {...}
-                -- trouver le Remote d'attaque (nom variable selon le jeu)
-                -- on redirige la position vers la tête cible
-                local target = getClosestTarget(CFG.SilentUseFOV, CFG.SilentMaxDist, CFG.SilentWallCheck, CFG.SilentTeamCheck)
-                if target then
-                    if CFG.SilentHitChance < 100 and math.random(1,100) > CFG.SilentHitChance then
-                        -- miss intentionnel
-                    else
-                        local c = getChar(target)
-                        if c then
-                            local part = c:FindFirstChild(CFG.SilentPart) or c:FindFirstChild("HumanoidRootPart")
-                            if part then
-                                -- remplacer Vector3/CFrame dans les args
-                                for i, v in ipairs(args) do
-                                    if typeof(v) == "Vector3" then
-                                        args[i] = part.Position
-                                    elseif typeof(v) == "CFrame" then
-                                        args[i] = CFrame.new(part.Position)
-                                    elseif typeof(v) == "Instance" and v:IsA("BasePart") then
-                                        args[i] = part
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-                return old_namecall(self, table.unpack(args))
-            end
-            return old_namecall(self, ...)
-        end)
-        setreadonly(mt, true)
-    end)
-    if not ok then
-        warn("[SAUVAGERIE] Silent Aim hook non supporté sur cet executor")
-    end
-end
-
-hookSilentAim()
-
--- ============================================================
---  PLAYER MODS
--- ============================================================
-local flyConn, noclipConn
-
-local function applySpeed()
-    local c = getChar(lp)
-    if not c then return end
-    local h = c:FindFirstChildOfClass("Humanoid")
-    if not h then return end
-    if CFG.SpeedBoost then
-        h.WalkSpeed = CFG.WalkSpeed
-    else
-        h.WalkSpeed = 16
-    end
-end
-
-local function startFly()
-    if flyConn then flyConn:Disconnect() end
-    local c = getChar(lp)
-    if not c then return end
-    local root = c:FindFirstChild("HumanoidRootPart")
-    local hum  = c:FindFirstChildOfClass("Humanoid")
-    if not root or not hum then return end
-    hum.PlatformStand = true
-    local bp = Instance.new("BodyVelocity", root)
-    bp.MaxForce = Vector3.new(1e9,1e9,1e9)
-    bp.Velocity = Vector3.zero
-    local bg = Instance.new("BodyGyro", root)
-    bg.MaxTorque = Vector3.new(1e9,1e9,1e9)
-    bg.D = 500
-    flyConn = RunService.Heartbeat:Connect(function()
-        if not CFG.Fly then
-            bp:Destroy() bg:Destroy()
-            hum.PlatformStand = false
-            return
-        end
-        local mv = Vector3.zero
-        local cf = cam.CFrame
-        if UserInputService:IsKeyDown(Enum.KeyCode.W) then mv = mv + cf.LookVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.S) then mv = mv - cf.LookVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.A) then mv = mv - cf.RightVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.D) then mv = mv + cf.RightVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then mv = mv + Vector3.new(0,1,0) end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then mv = mv - Vector3.new(0,1,0) end
-        if mv.Magnitude > 0 then mv = mv.Unit end
-        bp.Velocity = mv * CFG.FlySpeed
-        bg.CFrame   = cf
-    end)
-end
-
-local function stopFly()
-    if flyConn then flyConn:Disconnect() flyConn = nil end
-    local c = getChar(lp)
-    if not c then return end
-    local root = c:FindFirstChild("HumanoidRootPart")
-    if root then
-        for _, obj in ipairs(root:GetChildren()) do
-            if obj:IsA("BodyVelocity") or obj:IsA("BodyGyro") then obj:Destroy() end
-        end
-    end
-    local h = c:FindFirstChildOfClass("Humanoid")
-    if h then h.PlatformStand = false end
-end
-
-local function startNoclip()
-    if noclipConn then noclipConn:Disconnect() end
-    noclipConn = RunService.Stepped:Connect(function()
-        if not CFG.Noclip then noclipConn:Disconnect() return end
-        local c = getChar(lp)
-        if not c then return end
-        for _, p in ipairs(c:GetDescendants()) do
-            if p:IsA("BasePart") then p.CanCollide = false end
-        end
-    end)
-end
-
-local function setInvisible(state)
-    local c = getChar(lp)
-    if not c then return end
-    for _, p in ipairs(c:GetDescendants()) do
-        if p:IsA("BasePart") then
-            p.LocalTransparencyModifier = state and 1 or 0
-        end
-    end
-end
-
-local function setSkinVoid(state)
-    local c = getChar(lp)
-    if not c then return end
-    for _, p in ipairs(c:GetDescendants()) do
-        if p:IsA("SpecialMesh") or p:IsA("CharacterMesh") then
-            p.MeshId = state and "" or p.MeshId
-        end
-        if p:IsA("Shirt") or p:IsA("Pants") or p:IsA("ShirtGraphic") then
-            pcall(function() p:Destroy() end)
-        end
-    end
-end
-
--- ============================================================
---  AUTO-FARM
--- ============================================================
-local farmConn
-
-local function startAutoFarm()
-    if farmConn then farmConn:Disconnect() end
-    farmConn = RunService.Heartbeat:Connect(function()
-        if not CFG.AutoFarm then farmConn:Disconnect() return end
-        -- cherche les mobs/NPC à proximité
-        local root = getRootPart(lp)
-        if not root then return end
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if obj:IsA("Humanoid") and obj.Health > 0 then
-                local parent = obj.Parent
-                -- skip joueurs
-                local isPlayer = false
-                for _, p in ipairs(Players:GetPlayers()) do
-                    if getChar(p) == parent then isPlayer = true break end
-                end
-                if not isPlayer then
-                    local rp = parent:FindFirstChild("HumanoidRootPart")
-                    if rp and (rp.Position - root.Position).Magnitude < CFG.RayonZone * 10 then
-                        -- tp sur le mob et attaque
-                        root.CFrame = CFrame.new(rp.Position + Vector3.new(0,2,2))
-                        -- fire remote d'attaque si détectée
-                        local remote = Workspace:FindFirstChild("AttackRemote", true)
-                            or game:GetService("ReplicatedStorage"):FindFirstChild("AttackRemote", true)
-                        if remote and remote:IsA("RemoteEvent") then
-                            remote:FireServer(parent, rp.Position)
-                        end
-                        break
-                    end
-                end
-            end
-        end
-    end)
-end
-
-local function startLockNPC()
-    -- lock caméra sur le NPC le plus proche
-    local root = getRootPart(lp)
-    if not root then return end
-    local best, bd = nil, math.huge
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Humanoid") and obj.Health > 0 then
-            local parent = obj.Parent
-            local isPlayer = false
-            for _, p in ipairs(Players:GetPlayers()) do
-                if getChar(p) == parent then isPlayer = true break end
-            end
-            if not isPlayer then
-                local rp = parent:FindFirstChild("HumanoidRootPart")
-                if rp then
-                    local d = (rp.Position - root.Position).Magnitude
-                    if d < bd then bd = d best = rp end
-                end
-            end
-        end
-    end
-    if best then
-        cam.CFrame = CFrame.new(cam.CFrame.Position, best.Position)
-    end
-end
-
--- ============================================================
---  RAINBOW UTIL
--- ============================================================
-local rainbowHue = 0
-local function rainbowColor()
-    return Color3.fromHSV(rainbowHue, 1, 1)
-end
-
--- ============================================================
---  ESP UPDATE LOOP
--- ============================================================
-local function updateESP()
-    local vp = cam.ViewportSize
-
-    -- FOV circle
-    fovCircle.Visible = CFG.ShowFOV
-    fovCircle.Color   = CFG.FOVColor
-    fovCircle.Radius  = CFG.FOVSize
-    fovCircle.Position = Vector2.new(vp.X/2, vp.Y/2)
-
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p == lp then continue end
-        ensureESP(p)
-        local d = espData[p]
-        if not d then continue end
-
-        local visible = CFG.ESP_Enabled and isAlive(p)
-        local c = getChar(p)
-        local root = getRootPart(p)
-        local head = getHead(p)
-
-        if not visible or not c or not root or not head then
-            for k, obj in pairs(d) do
-                if type(obj) == "table" then
-                    for _, l in ipairs(obj) do pcall(function() l.Visible = false end) end
-                elseif obj and typeof(obj) ~= "Instance" and typeof(obj) ~= "boolean" then
-                    pcall(function() obj.Visible = false end)
-                end
-            end
-            if d.highlight then d.highlight.Enabled = false end
-            continue
-        end
-
-        local dist3d = (root.Position - cam.CFrame.Position).Magnitude
-        if dist3d > CFG.ESPDistance then
-            for k, obj in pairs(d) do
-                if type(obj) == "table" then
-                    for _, l in ipairs(obj) do pcall(function() l.Visible = false end) end
-                elseif obj and typeof(obj) ~= "Instance" and typeof(obj) ~= "boolean" then
-                    pcall(function() obj.Visible = false end)
-                end
-            end
-            continue
-        end
-
-        -- Highlight
-        if CFG.Highlight then
-            if not d.highlight then
-                local hl = Instance.new("SelectionBox")
-                hl.Adornee  = c
-                hl.Color3   = PINK
-                hl.LineThickness = 0.08
-                hl.Parent   = CoreGui
-                d.highlight = hl
-            end
-            d.highlight.Enabled = true
-            d.highlight.Color3  = CFG.CouleurBox
-        elseif d.highlight then
-            d.highlight.Enabled = false
-        end
-
-        -- bounding box calcul
-        local topSp,  topVis  = worldToScreen(head.Position + Vector3.new(0, head.Size.Y/2 + 0.1, 0))
-        local rootSp, rootVis = worldToScreen(root.Position - Vector3.new(0, 2.5, 0))
-        if not topVis or not rootVis then
-            d.box.Visible = false
-            continue
-        end
-        local height = math.abs(rootSp.Y - topSp.Y)
-        local width  = height * 0.5
-        local bx     = topSp.X - width/2
-        local by     = topSp.Y
-
-        local boxColor = CFG.RainbowBox and rainbowColor() or CFG.CouleurBox
-
-        -- Box
-        d.box.Visible  = CFG.Box
-        d.box.Color    = boxColor
-        d.box.Position = Vector2.new(bx, by)
-        d.box.Size     = Vector2.new(width, height)
-
-        -- Name
-        d.name.Visible   = CFG.Name
-        d.name.Text      = p.Name
-        d.name.Position  = Vector2.new(topSp.X, by - 15)
-
-        -- Distance
-        d.distance.Visible  = CFG.Distance
-        d.distance.Text     = string.format("%.0fm", dist3d)
-        d.distance.Position = Vector2.new(topSp.X, by + height + 2)
-
-        -- Health
-        local hum   = getHum(p)
-        local hp    = hum and hum.Health or 0
-        local maxHp = hum and hum.MaxHealth or 100
-        local hpPct = math.clamp(hp/maxHp, 0, 1)
-        local hpH   = height
-        local hpX   = bx - 6
-
-        d.healthBg.Visible  = CFG.HealthBar
-        d.healthBg.Position = Vector2.new(hpX - 2, by)
-        d.healthBg.Size     = Vector2.new(4, hpH)
-
-        d.healthFg.Visible  = CFG.HealthBar
-        d.healthFg.Color    = Color3.fromRGB(math.floor((1-hpPct)*255), math.floor(hpPct*255), 50)
-        d.healthFg.Position = Vector2.new(hpX - 2, by + hpH * (1 - hpPct))
-        d.healthFg.Size     = Vector2.new(4, hpH * hpPct)
-
-        d.healthTxt.Visible   = CFG.HealthText
-        d.healthTxt.Text      = string.format("%.0f/%.0f", hp, maxHp)
-        d.healthTxt.Position  = Vector2.new(bx + width + 3, by + height/2)
-
-        -- Tracer
-        local tracerColor = CFG.RainbowTracer and rainbowColor() or CFG.CouleurTracer
-        d.tracer.Visible = CFG.Tracer
-        d.tracer.Color   = tracerColor
-        d.tracer.From    = Vector2.new(vp.X/2, vp.Y)
-        d.tracer.To      = rootSp
-
-        -- Skeleton
-        local skelColor = CFG.RainbowSkeleton and rainbowColor() or CFG.CouleurSkeleton
-        for i, pair in ipairs(BONES) do
-            local b1 = c:FindFirstChild(pair[1])
-            local b2 = c:FindFirstChild(pair[2])
-            local line = d.bones[i]
-            if b1 and b2 then
-                local sp1, v1 = worldToScreen(b1.Position)
-                local sp2, v2 = worldToScreen(b2.Position)
-                line.Visible = CFG.Skeleton and v1 and v2
-                line.Color   = skelColor
-                line.From    = sp1
-                line.To      = sp2
-            else
-                line.Visible = false
-            end
-        end
-    end
-end
-
--- ============================================================
---  MAIN LOOP
--- ============================================================
-RunService.Heartbeat:Connect(function(dt)
-    rainbowHue = (rainbowHue + dt * CFG.SkeletonRainbowSpeed / 100) % 1
-
-    updateESP()
-    runAimbot()
-
-    if CFG.SpeedBoost then applySpeed() end
-    if CFG.Fly and not flyConn then startFly() end
-    if not CFG.Fly and flyConn then stopFly() end
-    if CFG.Noclip and not noclipConn then startNoclip() end
-    if CFG.AutoFarm then startAutoFarm() end
-
-    -- Rainbow outfit
-    if CFG.RainbowOutfit then
-        local c = getChar(lp)
-        if c then
-            local col = rainbowColor()
-            for _, p in ipairs(c:GetDescendants()) do
-                if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
-                    p.Color = col
-                end
-            end
-        end
-    end
-
-    -- Invisible tick
-    if CFG.Invisible then setInvisible(true) end
-end)
-
--- ============================================================
---  CHARACTER RECONNECT
--- ============================================================
-lp.CharacterAdded:Connect(function(char)
-    char:WaitForChild("HumanoidRootPart")
-    wait(0.5)
-    if CFG.SpeedBoost then applySpeed() end
-    if CFG.Fly then startFly() end
-    if CFG.Noclip then startNoclip() end
-    if CFG.Invisible then setInvisible(true) end
-end)
-
-Players.PlayerRemoving:Connect(function(p)
-    removeESP(p)
-end)
-
--- ============================================================
---  GUI — MENU
--- ============================================================
--- Nettoyage précédent
-if CoreGui:FindFirstChild("SauvagerieMenu") then
-    CoreGui:FindFirstChild("SauvagerieMenu"):Destroy()
-end
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name           = "SauvagerieMenu"
-ScreenGui.ResetOnSpawn   = false
-ScreenGui.IgnoreGuiInset = true
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent         = CoreGui
-
--- ── Fenêtre principale ───────────────────────────────────────
-local WIN_W, WIN_H = 760, 500
-local mainFrame = Instance.new("Frame")
-mainFrame.Name              = "Main"
-mainFrame.Size              = UDim2.new(0, WIN_W, 0, WIN_H)
-mainFrame.Position          = UDim2.new(0.5, -WIN_W/2, 0.5, -WIN_H/2)
-mainFrame.BackgroundColor3  = DARK
-mainFrame.BorderSizePixel   = 0
-mainFrame.ClipsDescendants  = true
-mainFrame.Active            = true
-mainFrame.Parent            = ScreenGui
-
--- Gradient de fond
-local uig = Instance.new("UIGradient", mainFrame)
-uig.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(14,8,20)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(30,12,38)),
-}
-uig.Rotation = 135
-
--- Bordure rose
-local stroke = Instance.new("UIStroke", mainFrame)
-stroke.Color     = BORDER
+local WIN_W, WIN_H = 420, 520
+local main = Instance.new("Frame")
+main.Size             = UDim2.new(0,WIN_W,0,WIN_H)
+main.Position         = UDim2.new(0.5,-WIN_W/2,0.5,-WIN_H/2)
+main.BackgroundColor3 = Color3.fromRGB(14,8,20)
+main.BorderSizePixel  = 0
+main.Active           = true
+main.Parent           = sg
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,12)
+local stroke = Instance.new("UIStroke",main)
+stroke.Color     = Color3.fromRGB(220,50,140)
 stroke.Thickness = 2
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 
--- Coins arrondis
-Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0,12)
+-- Header
+local hdr = Instance.new("Frame")
+hdr.Size             = UDim2.new(1,0,0,46)
+hdr.BackgroundColor3 = Color3.fromRGB(180,30,100)
+hdr.BorderSizePixel  = 0
+hdr.Parent           = main
+Instance.new("UICorner",hdr).CornerRadius = UDim.new(0,12)
+local hdrFix = Instance.new("Frame")
+hdrFix.Size             = UDim2.new(1,0,0,12)
+hdrFix.Position         = UDim2.new(0,0,1,-12)
+hdrFix.BackgroundColor3 = Color3.fromRGB(180,30,100)
+hdrFix.BorderSizePixel  = 0
+hdrFix.Parent           = hdr
 
--- ── HEADER ───────────────────────────────────────────────────
-local header = Instance.new("Frame")
-header.Name             = "Header"
-header.Size             = UDim2.new(1,0,0,52)
-header.BackgroundColor3 = Color3.fromRGB(0,0,0)
-header.BackgroundTransparency = 0.5
-header.BorderSizePixel  = 0
-header.ZIndex           = 5
-header.Parent           = mainFrame
+local hdrLbl = Instance.new("TextLabel")
+hdrLbl.Size               = UDim2.new(1,-50,1,0)
+hdrLbl.Position           = UDim2.new(0,14,0,0)
+hdrLbl.BackgroundTransparency = 1
+hdrLbl.Text               = "⚔ SAUVAGERIE DUMPER"
+hdrLbl.TextColor3         = Color3.fromRGB(255,255,255)
+hdrLbl.Font               = Enum.Font.GothamBold
+hdrLbl.TextSize           = 16
+hdrLbl.TextXAlignment     = Enum.TextXAlignment.Left
+hdrLbl.Parent             = hdr
 
-local headerGrad = Instance.new("UIGradient", header)
-headerGrad.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(180,30,100)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(100,10,60)),
-}
-headerGrad.Rotation = 90
-
--- Logo + titre
-local logoLbl = Instance.new("TextLabel")
-logoLbl.Size               = UDim2.new(0,220,1,0)
-logoLbl.Position           = UDim2.new(0,12,0,0)
-logoLbl.BackgroundTransparency = 1
-logoLbl.Text               = "⚔ SAUVAGERIE"
-logoLbl.TextColor3         = Color3.fromRGB(255,255,255)
-logoLbl.Font               = Enum.Font.GothamBold
-logoLbl.TextSize           = 18
-logoLbl.TextXAlignment     = Enum.TextXAlignment.Left
-logoLbl.ZIndex             = 6
-logoLbl.Parent             = header
-
-local subLbl = Instance.new("TextLabel")
-subLbl.Size               = UDim2.new(0,160,0,18)
-subLbl.Position           = UDim2.new(0,14,0,32)
-subLbl.BackgroundTransparency = 1
-subLbl.Text               = "GUILD WARS · ROBLOX"
-subLbl.TextColor3         = Color3.fromRGB(255,180,220)
-subLbl.Font               = Enum.Font.Gotham
-subLbl.TextSize           = 11
-subLbl.ZIndex             = 6
-subLbl.Parent             = header
-
-local playerLbl = Instance.new("TextLabel")
-playerLbl.Size               = UDim2.new(0,280,1,0)
-playerLbl.Position           = UDim2.new(1,-290,0,0)
-playerLbl.BackgroundTransparency = 1
-playerLbl.Text               = "PLAYER: "..lp.Name
-playerLbl.TextColor3         = Color3.fromRGB(255,255,255)
-playerLbl.Font               = Enum.Font.GothamBold
-playerLbl.TextSize           = 13
-playerLbl.TextXAlignment     = Enum.TextXAlignment.Right
-playerLbl.ZIndex             = 6
-playerLbl.Parent             = header
-
-local timeLbl = Instance.new("TextLabel")
-timeLbl.Size               = UDim2.new(0,280,0,18)
-timeLbl.Position           = UDim2.new(1,-290,0,32)
-timeLbl.BackgroundTransparency = 1
-timeLbl.Text               = "TIME LEFT: --"
-timeLbl.TextColor3         = Color3.fromRGB(255,220,240)
-timeLbl.Font               = Enum.Font.Gotham
-timeLbl.TextSize           = 12
-timeLbl.TextXAlignment     = Enum.TextXAlignment.Right
-timeLbl.ZIndex             = 6
-timeLbl.Parent             = header
-
--- Bouton toggle (hide/show)
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Size               = UDim2.new(0,30,0,30)
-toggleBtn.Position           = UDim2.new(0, WIN_W - 40, 0, 10)
-toggleBtn.BackgroundColor3   = Color3.fromRGB(50,20,55)
-toggleBtn.Text               = "−"
-toggleBtn.TextColor3         = Color3.fromRGB(255,255,255)
-toggleBtn.Font               = Enum.Font.GothamBold
-toggleBtn.TextSize           = 18
-toggleBtn.BorderSizePixel    = 0
-toggleBtn.ZIndex             = 10
-toggleBtn.Parent             = header
-Instance.new("UICorner",toggleBtn).CornerRadius = UDim.new(0,6)
-
-local bodyVisible = true
-local bodyFrame   -- défini plus bas
-
-toggleBtn.MouseButton1Click:Connect(function()
-    bodyVisible = not bodyVisible
-    bodyFrame.Visible = bodyVisible
-    toggleBtn.Text    = bodyVisible and "−" or "+"
-    mainFrame.Size    = bodyVisible and UDim2.new(0,WIN_W,0,WIN_H)
-                        or UDim2.new(0,WIN_W,0,52)
-end)
-
--- ── DRAG (mobile-friendly) ────────────────────────────────────
-local dragging, dragStart, startPos
-header.InputBegan:Connect(function(inp)
-    if inp.UserInputType == Enum.UserInputType.Touch
-    or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging  = true
-        dragStart = inp.Position
-        startPos  = mainFrame.Position
+-- Drag
+local dragging,dragStart,startPos
+hdr.InputBegan:Connect(function(inp)
+    if inp.UserInputType==Enum.UserInputType.Touch
+    or inp.UserInputType==Enum.UserInputType.MouseButton1 then
+        dragging=true dragStart=inp.Position startPos=main.Position
     end
 end)
-UserInputService.InputChanged:Connect(function(inp)
-    if dragging and (inp.UserInputType == Enum.UserInputType.Touch
-                  or inp.UserInputType == Enum.UserInputType.MouseMovement) then
-        local delta = inp.Position - dragStart
-        mainFrame.Position = UDim2.new(
-            startPos.X.Scale, startPos.X.Offset + delta.X,
-            startPos.Y.Scale, startPos.Y.Offset + delta.Y
-        )
+game:GetService("UserInputService").InputChanged:Connect(function(inp)
+    if dragging and (inp.UserInputType==Enum.UserInputType.Touch
+    or inp.UserInputType==Enum.UserInputType.MouseMovement) then
+        local d=inp.Position-dragStart
+        main.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+d.X,
+                                startPos.Y.Scale,startPos.Y.Offset+d.Y)
     end
 end)
-UserInputService.InputEnded:Connect(function(inp)
-    if inp.UserInputType == Enum.UserInputType.Touch
-    or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
-    end
+game:GetService("UserInputService").InputEnded:Connect(function(inp)
+    if inp.UserInputType==Enum.UserInputType.Touch
+    or inp.UserInputType==Enum.UserInputType.MouseButton1 then dragging=false end
 end)
 
--- ── BODY ─────────────────────────────────────────────────────
-bodyFrame = Instance.new("Frame")
-bodyFrame.Name             = "Body"
-bodyFrame.Size             = UDim2.new(1,0,1,-52)
-bodyFrame.Position         = UDim2.new(0,0,0,52)
-bodyFrame.BackgroundTransparency = 1
-bodyFrame.BorderSizePixel  = 0
-bodyFrame.Parent           = mainFrame
+-- Status label
+local statusLbl = Instance.new("TextLabel")
+statusLbl.Size               = UDim2.new(1,-20,0,22)
+statusLbl.Position           = UDim2.new(0,10,0,52)
+statusLbl.BackgroundTransparency = 1
+statusLbl.Text               = "Initialisation..."
+statusLbl.TextColor3         = Color3.fromRGB(255,180,220)
+statusLbl.Font               = Enum.Font.GothamBold
+statusLbl.TextSize           = 13
+statusLbl.TextXAlignment     = Enum.TextXAlignment.Left
+statusLbl.Parent             = main
 
--- ── SIDEBAR TABS ─────────────────────────────────────────────
-local sidebar = Instance.new("Frame")
-sidebar.Name             = "Sidebar"
-sidebar.Size             = UDim2.new(0,160,1,0)
-sidebar.BackgroundColor3 = Color3.fromRGB(12,6,18)
-sidebar.BorderSizePixel  = 0
-sidebar.Parent           = bodyFrame
+-- Barre de progression globale
+local barBg = Instance.new("Frame")
+barBg.Size             = UDim2.new(1,-20,0,8)
+barBg.Position         = UDim2.new(0,10,0,78)
+barBg.BackgroundColor3 = Color3.fromRGB(40,20,55)
+barBg.BorderSizePixel  = 0
+barBg.Parent           = main
+Instance.new("UICorner",barBg).CornerRadius = UDim.new(0,4)
 
-local sideList = Instance.new("UIListLayout", sidebar)
-sideList.FillDirection  = Enum.FillDirection.Vertical
-sideList.Padding        = UDim.new(0,4)
-sideList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-Instance.new("UIPadding",sidebar).PaddingTop = UDim.new(0,8)
+local barFill = Instance.new("Frame")
+barFill.Size             = UDim2.new(0,0,1,0)
+barFill.BackgroundColor3 = Color3.fromRGB(255,90,170)
+barFill.BorderSizePixel  = 0
+barFill.Parent           = barBg
+Instance.new("UICorner",barFill).CornerRadius = UDim.new(0,4)
 
--- ── CONTENT AREA ─────────────────────────────────────────────
-local content = Instance.new("Frame")
-content.Name             = "Content"
-content.Size             = UDim2.new(1,-164,1,-4)
-content.Position         = UDim2.new(0,163,0,2)
-content.BackgroundTransparency = 1
-content.Parent           = bodyFrame
+local pctLbl = Instance.new("TextLabel")
+pctLbl.Size               = UDim2.new(1,-20,0,16)
+pctLbl.Position           = UDim2.new(0,10,0,88)
+pctLbl.BackgroundTransparency = 1
+pctLbl.Text               = "0 %"
+pctLbl.TextColor3         = Color3.fromRGB(200,160,210)
+pctLbl.Font               = Enum.Font.Gotham
+pctLbl.TextSize           = 11
+pctLbl.TextXAlignment     = Enum.TextXAlignment.Right
+pctLbl.Parent             = main
 
--- ── SCROLL FRAME pour contenu ────────────────────────────────
-local scrollFrame = Instance.new("ScrollingFrame")
-scrollFrame.Size                = UDim2.new(1,0,1,0)
-scrollFrame.BackgroundTransparency = 1
-scrollFrame.BorderSizePixel     = 0
-scrollFrame.ScrollBarThickness  = 4
-scrollFrame.ScrollBarImageColor3 = PINK
-scrollFrame.CanvasSize          = UDim2.new(0,0,0,0)
-scrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-scrollFrame.Parent              = content
+-- Log scrolling
+local logScroll = Instance.new("ScrollingFrame")
+logScroll.Size                = UDim2.new(1,-20,1,-200)
+logScroll.Position            = UDim2.new(0,10,0,110)
+logScroll.BackgroundColor3    = Color3.fromRGB(20,10,28)
+logScroll.BorderSizePixel     = 0
+logScroll.ScrollBarThickness  = 3
+logScroll.ScrollBarImageColor3 = Color3.fromRGB(220,50,140)
+logScroll.CanvasSize          = UDim2.new(0,0,0,0)
+logScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+logScroll.Parent              = main
+Instance.new("UICorner",logScroll).CornerRadius = UDim.new(0,8)
+local logList = Instance.new("UIListLayout",logScroll)
+logList.FillDirection = Enum.FillDirection.Vertical
+logList.Padding       = UDim.new(0,2)
+local logPad = Instance.new("UIPadding",logScroll)
+logPad.PaddingLeft   = UDim.new(0,6)
+logPad.PaddingTop    = UDim.new(0,4)
+logPad.PaddingRight  = UDim.new(0,4)
 
-local contentList = Instance.new("UIListLayout", scrollFrame)
-contentList.FillDirection = Enum.FillDirection.Vertical
-contentList.Padding       = UDim.new(0,6)
-Instance.new("UIPadding",scrollFrame).PaddingLeft  = UDim.new(0,8)
-local pp = Instance.new("UIPadding",scrollFrame)
-pp.PaddingTop   = UDim.new(0,8)
-pp.PaddingLeft  = UDim.new(0,8)
-pp.PaddingRight = UDim.new(0,8)
+-- Stats grid (4 compteurs)
+local statsFrame = Instance.new("Frame")
+statsFrame.Size             = UDim2.new(1,-20,0,56)
+statsFrame.Position         = UDim2.new(0,10,1,-118)
+statsFrame.BackgroundColor3 = Color3.fromRGB(20,10,28)
+statsFrame.BorderSizePixel  = 0
+statsFrame.Parent           = main
+Instance.new("UICorner",statsFrame).CornerRadius = UDim.new(0,8)
+local statsGrid = Instance.new("UIGridLayout",statsFrame)
+statsGrid.CellSize    = UDim2.new(0.25,-4,1,-8)
+statsGrid.CellPadding = UDim2.new(0,4,0,4)
+local statsPad = Instance.new("UIPadding",statsFrame)
+statsPad.PaddingLeft = UDim.new(0,6) statsPad.PaddingTop=UDim.new(0,6)
 
--- ── HELPERS UI ───────────────────────────────────────────────
-local TABS = {}
-local activeTab = nil
-
-local function newTabBtn(name)
-    local btn = Instance.new("TextButton")
-    btn.Name             = name
-    btn.Size             = UDim2.new(0,145,0,38)
-    btn.BackgroundColor3 = Color3.fromRGB(28,16,34)
-    btn.TextColor3       = DIMTEXT
-    btn.Font             = Enum.Font.GothamBold
-    btn.TextSize         = 14
-    btn.Text             = name
-    btn.BorderSizePixel  = 0
-    btn.AutoButtonColor  = false
-    btn.Parent           = sidebar
-    Instance.new("UICorner",btn).CornerRadius = UDim.new(0,8)
-    return btn
+local statLabels = {}
+local statKeys   = {"Remotes","Tenues","Timers","Misc"}
+for _, k in ipairs(statKeys) do
+    local f = Instance.new("Frame")
+    f.BackgroundColor3 = Color3.fromRGB(30,15,40)
+    f.BorderSizePixel  = 0
+    f.Parent           = statsFrame
+    Instance.new("UICorner",f).CornerRadius = UDim.new(0,6)
+    local n = Instance.new("TextLabel")
+    n.Size               = UDim2.new(1,0,0.5,0)
+    n.BackgroundTransparency = 1
+    n.Text               = "0"
+    n.TextColor3         = Color3.fromRGB(255,90,170)
+    n.Font               = Enum.Font.GothamBold
+    n.TextSize           = 18
+    n.Parent             = f
+    local t = Instance.new("TextLabel")
+    t.Size               = UDim2.new(1,0,0.5,0)
+    t.Position           = UDim2.new(0,0,0.5,0)
+    t.BackgroundTransparency = 1
+    t.Text               = k
+    t.TextColor3         = Color3.fromRGB(180,140,190)
+    t.Font               = Enum.Font.Gotham
+    t.TextSize           = 10
+    t.Parent             = f
+    statLabels[k]        = n
 end
 
-local function activateTab(name)
-    for n, t in pairs(TABS) do
-        t.btn.BackgroundColor3 = Color3.fromRGB(28,16,34)
-        t.btn.TextColor3       = DIMTEXT
-        t.frame.Visible        = false
-    end
-    local t = TABS[name]
-    if t then
-        t.btn.BackgroundColor3 = PINK
-        t.btn.TextColor3       = Color3.fromRGB(255,255,255)
-        t.frame.Visible        = true
-        activeTab = name
-    end
+-- Bouton fermer / télécharger
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size             = UDim2.new(0.46,0,0,38)
+closeBtn.Position         = UDim2.new(0,10,1,-52)
+closeBtn.BackgroundColor3 = Color3.fromRGB(180,30,80)
+closeBtn.Text             = "✕ Fermer"
+closeBtn.TextColor3       = Color3.fromRGB(255,255,255)
+closeBtn.Font             = Enum.Font.GothamBold
+closeBtn.TextSize         = 13
+closeBtn.BorderSizePixel  = 0
+closeBtn.AutoButtonColor  = false
+closeBtn.Parent           = main
+Instance.new("UICorner",closeBtn).CornerRadius = UDim.new(0,8)
+closeBtn.MouseButton1Click:Connect(function() sg:Destroy() end)
+
+local dlBtn = Instance.new("TextButton")
+dlBtn.Size             = UDim2.new(0.46,0,0,38)
+dlBtn.Position         = UDim2.new(0.54,-10,1,-52)
+dlBtn.BackgroundColor3 = Color3.fromRGB(80,180,100)
+dlBtn.Text             = "✔ Fichier OK"
+dlBtn.TextColor3       = Color3.fromRGB(255,255,255)
+dlBtn.Font             = Enum.Font.GothamBold
+dlBtn.TextSize         = 13
+dlBtn.BorderSizePixel  = 0
+dlBtn.AutoButtonColor  = false
+dlBtn.Visible          = false
+dlBtn.Parent           = main
+Instance.new("UICorner",dlBtn).CornerRadius = UDim.new(0,8)
+
+-- ============================================================
+--  HELPERS UI
+-- ============================================================
+local function setStatus(txt)
+    statusLbl.Text = txt
 end
 
-local function addTab(name)
-    local btn = newTabBtn(name)
-    local frame = Instance.new("Frame")
-    frame.Name             = name.."Frame"
-    frame.Size             = UDim2.new(1,0,1,0)
-    frame.BackgroundTransparency = 1
-    frame.Visible          = false
-    frame.Parent           = scrollFrame
-    local list = Instance.new("UIListLayout",frame)
-    list.FillDirection = Enum.FillDirection.Vertical
-    list.Padding = UDim.new(0,6)
-    TABS[name] = {btn=btn, frame=frame, list=list}
-    btn.MouseButton1Click:Connect(function() activateTab(name) end)
-    return frame
+local function setProgress(pct)  -- 0..1
+    TweenService:Create(barFill, TweenInfo.new(0.2),
+        {Size = UDim2.new(pct,0,1,0)}):Play()
+    pctLbl.Text = string.format("%.0f %%", pct*100)
 end
 
--- ── COMPOSANTS UI ────────────────────────────────────────────
-
--- Toggle row
-local function addToggle(parent, label, cfgKey, onChange)
-    local row = Instance.new("Frame")
-    row.Size             = UDim2.new(1,-2,0,38)
-    row.BackgroundColor3 = PANEL
-    row.BorderSizePixel  = 0
-    row.Parent           = parent
-    Instance.new("UICorner",row).CornerRadius = UDim.new(0,8)
-    Instance.new("UIStroke",row).Color = Color3.fromRGB(50,25,60)
-
+local logCount = 0
+local function log(txt, col)
+    logCount += 1
     local lbl = Instance.new("TextLabel")
-    lbl.Size               = UDim2.new(1,-80,1,0)
-    lbl.Position           = UDim2.new(0,12,0,0)
+    lbl.Size               = UDim2.new(1,-4,0,16)
     lbl.BackgroundTransparency = 1
-    lbl.Text               = label
-    lbl.TextColor3         = TEXT
-    lbl.Font               = Enum.Font.Gotham
-    lbl.TextSize           = 13
+    lbl.Text               = txt
+    lbl.TextColor3         = col or Color3.fromRGB(210,210,210)
+    lbl.Font               = Enum.Font.Code
+    lbl.TextSize           = 11
     lbl.TextXAlignment     = Enum.TextXAlignment.Left
-    lbl.Parent             = row
-
-    local pill = Instance.new("TextButton")
-    pill.Size             = UDim2.new(0,56,0,24)
-    pill.Position         = UDim2.new(1,-68,0.5,-12)
-    pill.Text             = CFG[cfgKey] and "ON" or "OFF"
-    pill.TextColor3       = Color3.fromRGB(255,255,255)
-    pill.Font             = Enum.Font.GothamBold
-    pill.TextSize         = 11
-    pill.BorderSizePixel  = 0
-    pill.AutoButtonColor  = false
-    pill.BackgroundColor3 = CFG[cfgKey] and PINK or Color3.fromRGB(50,40,55)
-    pill.Parent           = row
-    Instance.new("UICorner",pill).CornerRadius = UDim.new(0,20)
-
-    pill.MouseButton1Click:Connect(function()
-        CFG[cfgKey] = not CFG[cfgKey]
-        pill.Text             = CFG[cfgKey] and "ON" or "OFF"
-        pill.BackgroundColor3 = CFG[cfgKey] and PINK or Color3.fromRGB(50,40,55)
-        if onChange then onChange(CFG[cfgKey]) end
+    lbl.TextTruncate       = Enum.TextTruncate.AtEnd
+    lbl.Parent             = logScroll
+    -- auto-scroll
+    task.defer(function()
+        logScroll.CanvasPosition = Vector2.new(0,
+            logList.AbsoluteContentSize.Y)
     end)
-    return row
 end
 
--- Slider row
-local function addSlider(parent, label, cfgKey, minV, maxV, onChange)
-    local row = Instance.new("Frame")
-    row.Size             = UDim2.new(1,-2,0,52)
-    row.BackgroundColor3 = PANEL
-    row.BorderSizePixel  = 0
-    row.Parent           = parent
-    Instance.new("UICorner",row).CornerRadius = UDim.new(0,8)
-    Instance.new("UIStroke",row).Color = Color3.fromRGB(50,25,60)
+local function logOk(t)  log("✔ "..t, Color3.fromRGB(100,230,120)) end
+local function logWarn(t) log("⚠ "..t, Color3.fromRGB(255,210,80))  end
+local function logInfo(t) log("  "..t, Color3.fromRGB(180,180,200)) end
+local function logSep()   log("────────────────────────────────────",
+                               Color3.fromRGB(80,40,90)) end
 
-    local lbl = Instance.new("TextLabel")
-    lbl.Size               = UDim2.new(1,-20,0,20)
-    lbl.Position           = UDim2.new(0,12,0,4)
-    lbl.BackgroundTransparency = 1
-    lbl.Text               = label.."  "..tostring(CFG[cfgKey])
-    lbl.TextColor3         = TEXT
-    lbl.Font               = Enum.Font.Gotham
-    lbl.TextSize           = 13
-    lbl.TextXAlignment     = Enum.TextXAlignment.Left
-    lbl.Parent             = row
-
-    local track = Instance.new("Frame")
-    track.Size             = UDim2.new(1,-24,0,6)
-    track.Position         = UDim2.new(0,12,0,30)
-    track.BackgroundColor3 = Color3.fromRGB(50,30,60)
-    track.BorderSizePixel  = 0
-    track.Parent           = row
-    Instance.new("UICorner",track).CornerRadius = UDim.new(0,4)
-
-    local fill = Instance.new("Frame")
-    local pct  = (CFG[cfgKey] - minV) / (maxV - minV)
-    fill.Size             = UDim2.new(pct,0,1,0)
-    fill.BackgroundColor3 = PINK
-    fill.BorderSizePixel  = 0
-    fill.Parent           = track
-    Instance.new("UICorner",fill).CornerRadius = UDim.new(0,4)
-
-    local knob = Instance.new("TextButton")
-    knob.Size             = UDim2.new(0,16,0,16)
-    knob.Position         = UDim2.new(pct,-8,0.5,-8)
-    knob.BackgroundColor3 = Color3.fromRGB(255,255,255)
-    knob.Text             = ""
-    knob.BorderSizePixel  = 0
-    knob.AutoButtonColor  = false
-    knob.Parent           = track
-    Instance.new("UICorner",knob).CornerRadius = UDim.new(0,8)
-
-    local sliding = false
-    local function updateSlider(inp)
-        local abs   = track.AbsolutePosition
-        local sz    = track.AbsoluteSize
-        local relX  = math.clamp(inp.Position.X - abs.X, 0, sz.X)
-        local t     = relX / sz.X
-        local val   = math.round(lerp(minV, maxV, t))
-        CFG[cfgKey] = val
-        fill.Size   = UDim2.new(t, 0, 1, 0)
-        knob.Position = UDim2.new(t,-8,0.5,-8)
-        lbl.Text    = label.."  "..tostring(val)
-        if onChange then onChange(val) end
-    end
-    knob.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.Touch
-        or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-            sliding = true
-        end
-    end)
-    track.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.Touch
-        or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-            sliding = true updateSlider(inp)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if sliding and (inp.UserInputType == Enum.UserInputType.Touch
-                     or inp.UserInputType == Enum.UserInputType.MouseMovement) then
-            updateSlider(inp)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.Touch
-        or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-            sliding = false
-        end
-    end)
-    return row
-end
-
--- Colour picker (cycling: Rose → Rouge → Vert → Cyan → Jaune → Blanc)
-local COLOR_CYCLE = {
-    {name="Rose",  col=Color3.fromRGB(255,105,180)},
-    {name="Rouge", col=Color3.fromRGB(220,60,60)},
-    {name="Vert",  col=Color3.fromRGB(80,220,100)},
-    {name="Cyan",  col=Color3.fromRGB(0,220,220)},
-    {name="Jaune", col=Color3.fromRGB(240,210,0)},
-    {name="Blanc", col=Color3.fromRGB(240,240,240)},
-    {name="Bleu",  col=Color3.fromRGB(80,130,255)},
-}
-
-local function addColorPicker(parent, label, cfgKey, onChange)
-    local row = Instance.new("Frame")
-    row.Size             = UDim2.new(1,-2,0,38)
-    row.BackgroundColor3 = PANEL
-    row.BorderSizePixel  = 0
-    row.Parent           = parent
-    Instance.new("UICorner",row).CornerRadius = UDim.new(0,8)
-    Instance.new("UIStroke",row).Color = Color3.fromRGB(50,25,60)
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size               = UDim2.new(1,-110,1,0)
-    lbl.Position           = UDim2.new(0,12,0,0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text               = label
-    lbl.TextColor3         = TEXT
-    lbl.Font               = Enum.Font.Gotham
-    lbl.TextSize           = 13
-    lbl.TextXAlignment     = Enum.TextXAlignment.Left
-    lbl.Parent             = row
-
-    -- trouver index courant
-    local curIdx = 1
-    for i, cc in ipairs(COLOR_CYCLE) do
-        if cc.col == CFG[cfgKey] then curIdx = i end
-    end
-
-    local pill = Instance.new("TextButton")
-    pill.Size             = UDim2.new(0,80,0,26)
-    pill.Position         = UDim2.new(1,-90,0.5,-13)
-    pill.Text             = COLOR_CYCLE[curIdx].name
-    pill.TextColor3       = Color3.fromRGB(255,255,255)
-    pill.Font             = Enum.Font.GothamBold
-    pill.TextSize         = 12
-    pill.BorderSizePixel  = 0
-    pill.AutoButtonColor  = false
-    pill.BackgroundColor3 = COLOR_CYCLE[curIdx].col
-    pill.Parent           = row
-    Instance.new("UICorner",pill).CornerRadius = UDim.new(0,8)
-
-    pill.MouseButton1Click:Connect(function()
-        curIdx = (curIdx % #COLOR_CYCLE) + 1
-        CFG[cfgKey]           = COLOR_CYCLE[curIdx].col
-        pill.Text             = COLOR_CYCLE[curIdx].name
-        pill.BackgroundColor3 = COLOR_CYCLE[curIdx].col
-        if onChange then onChange(CFG[cfgKey]) end
-    end)
-    return row
-end
-
--- Section header
-local function addSection(parent, label)
-    local sec = Instance.new("TextLabel")
-    sec.Size               = UDim2.new(1,-2,0,24)
-    sec.BackgroundColor3   = Color3.fromRGB(180,30,100)
-    sec.BorderSizePixel    = 0
-    sec.Text               = "  "..label
-    sec.TextColor3         = Color3.fromRGB(255,255,255)
-    sec.Font               = Enum.Font.GothamBold
-    sec.TextSize           = 12
-    sec.TextXAlignment     = Enum.TextXAlignment.Left
-    sec.Parent             = parent
-    Instance.new("UICorner",sec).CornerRadius = UDim.new(0,6)
-    return sec
-end
-
--- Button (Farms)
-local function addButton(parent, label, onClick)
-    local btn = Instance.new("TextButton")
-    btn.Size             = UDim2.new(1,-2,0,38)
-    btn.BackgroundColor3 = Color3.fromRGB(40,20,55)
-    btn.TextColor3       = TEXT
-    btn.Font             = Enum.Font.GothamBold
-    btn.TextSize         = 14
-    btn.Text             = label
-    btn.BorderSizePixel  = 0
-    btn.AutoButtonColor  = false
-    btn.Parent           = parent
-    Instance.new("UICorner",btn).CornerRadius = UDim.new(0,8)
-    Instance.new("UIStroke",btn).Color = PINK
-    btn.MouseButton1Click:Connect(onClick)
-    btn.MouseEnter:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3=PINK}):Play()
-    end)
-    btn.MouseLeave:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3=Color3.fromRGB(40,20,55)}):Play()
-    end)
-    return btn
-end
-
--- Selector cycle (AimPart etc.)
-local function addSelector(parent, label, cfgKey, options, onChange)
-    local row = Instance.new("Frame")
-    row.Size             = UDim2.new(1,-2,0,38)
-    row.BackgroundColor3 = PANEL
-    row.BorderSizePixel  = 0
-    row.Parent           = parent
-    Instance.new("UICorner",row).CornerRadius = UDim.new(0,8)
-    Instance.new("UIStroke",row).Color = Color3.fromRGB(50,25,60)
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size               = UDim2.new(1,-110,1,0)
-    lbl.Position           = UDim2.new(0,12,0,0)
-    lbl.BackgroundTransparency = 1
-    lbl.Text               = label
-    lbl.TextColor3         = TEXT
-    lbl.Font               = Enum.Font.Gotham
-    lbl.TextSize           = 13
-    lbl.TextXAlignment     = Enum.TextXAlignment.Left
-    lbl.Parent             = row
-
-    local curIdx = 1
-    for i,v in ipairs(options) do if v == CFG[cfgKey] then curIdx=i end end
-
-    local pill = Instance.new("TextButton")
-    pill.Size             = UDim2.new(0,90,0,26)
-    pill.Position         = UDim2.new(1,-100,0.5,-13)
-    pill.Text             = options[curIdx]
-    pill.TextColor3       = Color3.fromRGB(255,255,255)
-    pill.Font             = Enum.Font.GothamBold
-    pill.TextSize         = 12
-    pill.BorderSizePixel  = 0
-    pill.AutoButtonColor  = false
-    pill.BackgroundColor3 = PINK
-    pill.Parent           = row
-    Instance.new("UICorner",pill).CornerRadius = UDim.new(0,8)
-
-    pill.MouseButton1Click:Connect(function()
-        curIdx = (curIdx % #options) + 1
-        CFG[cfgKey] = options[curIdx]
-        pill.Text   = options[curIdx]
-        if onChange then onChange(CFG[cfgKey]) end
-    end)
-    return row
+local counts = {Remotes=0, Tenues=0, Timers=0, Misc=0}
+local function addCount(k, n)
+    counts[k] = (counts[k] or 0) + (n or 1)
+    statLabels[k].Text = tostring(counts[k])
 end
 
 -- ============================================================
---  CONSTRUIRE LES ONGLETS
+--  DUMP DATA
 -- ============================================================
+local dump = {
+    meta       = {},
+    remotes    = {},
+    tenues     = {},
+    timers     = {},
+    animations  = {},
+    tools      = {},
+    misc       = {},
+    humanoidDesc = {},
+}
 
--- ── VISUAL ───────────────────────────────────────────────────
-local vf = addTab("Visual")
-addSection(vf, "ESP")
-addToggle(vf,"ESP Enabled","ESP_Enabled")
-addToggle(vf,"Highlight","Highlight")
-addToggle(vf,"Box","Box")
-addToggle(vf,"Name","Name")
-addToggle(vf,"Distance","Distance")
-addToggle(vf,"Health Bar","HealthBar")
-addToggle(vf,"Health Text","HealthText")
-addToggle(vf,"Tracer","Tracer")
-addSection(vf,"Skeleton")
-addToggle(vf,"Skeleton","Skeleton")
-addColorPicker(vf,"Couleur Skeleton","CouleurSkeleton")
-addToggle(vf,"Rainbow Skeleton","RainbowSkeleton")
-addSlider(vf,"Skeleton Rainbow Speed","SkeletonRainbowSpeed",1,30)
-addSection(vf,"Couleurs")
-addColorPicker(vf,"Couleur Tracer","CouleurTracer",function(c) end)
-addColorPicker(vf,"Couleur Box","CouleurBox",function(c) end)
-addToggle(vf,"Rainbow Tracer","RainbowTracer")
-addToggle(vf,"Rainbow Box","RainbowBox")
-addSlider(vf,"ESP Distance","ESPDistance",100,5000)
+-- ============================================================
+--  ÉTAPE 1 — META JEU
+-- ============================================================
+local function stepMeta()
+    setStatus("📋 Métadonnées du jeu...")
+    setProgress(0.02)
+    task.wait(0.05)
 
--- ── COMBAT ───────────────────────────────────────────────────
-local cf2 = addTab("Combat")
-addSection(cf2,"FOV")
-addToggle(cf2,"Show FOV","ShowFOV",function(v) fovCircle.Visible=v end)
-addSlider(cf2,"FOV Size","FOVSize",10,400,function(v) fovCircle.Radius=v end)
-addColorPicker(cf2,"FOV Color","FOVColor",function(c) fovCircle.Color=c end)
-addSection(cf2,"Aimbot")
-addToggle(cf2,"Aimbot","Aimbot")
-addToggle(cf2,"Use FOV (Aimbot)","AimUseFOV")
-addToggle(cf2,"Wall Check (Aimbot)","AimWallCheck")
-addToggle(cf2,"Team Check (Aimbot)","AimTeamCheck")
-addToggle(cf2,"Instant","AimInstant")
-addToggle(cf2,"Legit","AimLegit")
-addSlider(cf2,"Smooth","AimSmooth",1,100)
-addSlider(cf2,"Max Distance (Aimbot)","AimMaxDist",50,2000)
-addSelector(cf2,"Aim Part","AimPart",{"Head","UpperTorso","HumanoidRootPart","Closest"})
-addSection(cf2,"Silent Aim")
-addToggle(cf2,"Silent Aim","SilentAim")
-addToggle(cf2,"Use FOV (Silent)","SilentUseFOV")
-addToggle(cf2,"Wall Check (Silent)","SilentWallCheck")
-addToggle(cf2,"Team Check (Silent)","SilentTeamCheck")
-addSlider(cf2,"Max Distance (Silent)","SilentMaxDist",50,2000)
-addSlider(cf2,"Hit Chance %","SilentHitChance",1,100)
-addSelector(cf2,"Silent Part","SilentPart",{"Head","UpperTorso","HumanoidRootPart"})
+    dump.meta.PlaceId     = game.PlaceId
+    dump.meta.GameId      = game.GameId
+    dump.meta.PlaceName   = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name
+    dump.meta.Player      = lp.Name
+    dump.meta.UserId      = lp.UserId
+    dump.meta.JobId       = game.JobId
+    dump.meta.Timestamp   = os.date("%Y-%m-%d %H:%M:%S")
 
--- ── FARMS ────────────────────────────────────────────────────
-local ff = addTab("Farms")
-addSlider(ff,"Rayon zone","RayonZone",5,100)
-addButton(ff,"AUTO-FARM",function()
-    CFG.AutoFarm = not CFG.AutoFarm
-    if CFG.AutoFarm then startAutoFarm() end
-end)
-addButton(ff,"LOCK NPC",function() startLockNPC() end)
-addButton(ff,"ZONE SOL",function()
-    -- téléporte au sol de la zone centrale
-    local root = getRootPart(lp)
-    if root then
-        local res = Workspace:FindFirstChild("Zones")
-        if res then
-            local first = res:GetChildren()[1]
-            if first and first:IsA("BasePart") then
-                root.CFrame = CFrame.new(first.Position + Vector3.new(0,5,0))
+    logOk("Place: "..tostring(dump.meta.PlaceName))
+    logInfo("PlaceId: "..tostring(dump.meta.PlaceId))
+    logInfo("JobId: "..dump.meta.JobId:sub(1,16).."...")
+end
+
+-- ============================================================
+--  ÉTAPE 2 — SCAN REMOTES
+-- ============================================================
+local function scanRemotes(root, path, depth)
+    if depth > 8 then return end
+    local ok, children = pcall(function() return root:GetChildren() end)
+    if not ok then return end
+    for _, obj in ipairs(children) do
+        local fullPath = path.."."..obj.Name
+        if obj:IsA("RemoteEvent") or obj:IsA("RemoteFunction") or obj:IsA("BindableEvent") then
+            local entry = {
+                name  = obj.Name,
+                class = obj.ClassName,
+                path  = fullPath,
+            }
+            table.insert(dump.remotes, entry)
+            addCount("Remotes")
+            -- classement heuristique
+            local nl = obj.Name:lower()
+            if nl:find("attack") or nl:find("hit") or nl:find("damage") or nl:find("deal") then
+                entry.tag = "COMBAT"
+                logOk("[REMOTE/COMBAT] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("skill") or nl:find("ability") or nl:find("spell") then
+                entry.tag = "SKILL"
+                logOk("[REMOTE/SKILL] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("guild") or nl:find("war") or nl:find("raid") then
+                entry.tag = "GUILD"
+                logOk("[REMOTE/GUILD] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("shop") or nl:find("buy") or nl:find("sell") or nl:find("chest") then
+                entry.tag = "ECONOMY"
+                logWarn("[REMOTE/ECO] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("tele") or nl:find("spawn") or nl:find("zone") then
+                entry.tag = "MOVEMENT"
+                logInfo("[REMOTE/MOVE] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("skin") or nl:find("outfit") or nl:find("tenue") or nl:find("costume") then
+                entry.tag = "SKIN"
+                logWarn("[REMOTE/SKIN] "..obj.Name.." @ "..fullPath)
+            else
+                entry.tag = "OTHER"
+                logInfo("[REMOTE] "..obj.Name.." @ "..fullPath)
             end
-        else
-            root.CFrame = CFrame.new(0, 100, 0)
         end
+        -- récursion
+        scanRemotes(obj, fullPath, depth+1)
+        task.wait()
     end
-end)
-
--- ── PLAYER ───────────────────────────────────────────────────
-local pf = addTab("Player")
-addSection(pf,"Mouvement")
-addToggle(pf,"Speed Boost","SpeedBoost",function(v) if not v then
-    local c=getChar(lp) if c then local h=c:FindFirstChildOfClass("Humanoid") if h then h.WalkSpeed=16 end end
-end end)
-addSlider(pf,"WalkSpeed","WalkSpeed",16,500)
-addToggle(pf,"Noclip","Noclip",function(v) if v then startNoclip() end end)
-addToggle(pf,"Fly (camera + joystick)","Fly",function(v)
-    if v then startFly() else stopFly() end
-end)
-addSlider(pf,"FlySpeed","FlySpeed",10,300)
-addSection(pf,"Véhicule")
-addToggle(pf,"Vehicle Fly","VehicleFly",function(v)
-    -- vehicle fly via BodyVelocity sur le siège
-    if v then
-        local seat = lp.Character and lp.Character:FindFirstChildOfClass("VehicleSeat")
-        if seat then
-            local bv = Instance.new("BodyVelocity",seat)
-            bv.MaxForce = Vector3.new(1e9,1e9,1e9)
-            bv.Velocity = Vector3.zero
-            RunService.Heartbeat:Connect(function()
-                if not CFG.VehicleFly then bv:Destroy() return end
-                bv.Velocity = cam.CFrame.LookVector * CFG.VehicleFlySpeed
-            end)
-        end
-    end
-end)
-addSlider(pf,"Vehicle Fly Speed","VehicleFlySpeed",10,500)
-addSection(pf,"Misc Joueur")
-addToggle(pf,"Invisible","Invisible",function(v) setInvisible(v) end)
-
--- ── SKIN ─────────────────────────────────────────────────────
-local skf = addTab("Skin")
-addSection(skf,"Apparence")
-addToggle(skf,"Invisible","Invisible",function(v) setInvisible(v) end)
-addToggle(skf,"Skin Void","SkinVoid",function(v) setSkinVoid(v) end)
-addToggle(skf,"Rainbow Outfit","RainbowOutfit")
-addSlider(skf,"Outfit Rainbow Speed","OutfitRainbowSpeed",1,20)
-addSection(skf,"Tenues")
-addToggle(skf,"Sauvagerie Skin","SauvagerieSkin",function(v)
-    -- charger description Sauvagerie depuis HumanoidDescription
-    local hd = Instance.new("HumanoidDescription")
-    hd.BodyTypeScale = 0.1
-    -- ID exemple tenue Sauvagerie (à remplacer par l'ID réel)
-    hd.Head = v and 7074786 or 0
-    local h = getHum(lp)
-    if h then pcall(function() h:ApplyDescription(hd) end) end
-end)
-addToggle(skf,"Tenue perso","TenuePerso")
-addToggle(skf,"Tenue Reaper","TenueReaper",function(v)
-    if not v then return end
-    local hd = Instance.new("HumanoidDescription")
-    hd.Shirt = 779733388 hd.Pants = 779733391
-    local h = getHum(lp)
-    if h then pcall(function() h:ApplyDescription(hd) end) end
-end)
-addToggle(skf,"Tenue Akatsuki","TenueAkatsuki",function(v)
-    if not v then return end
-    local hd = Instance.new("HumanoidDescription")
-    hd.Shirt = 653148512 hd.Pants = 653148517
-    local h = getHum(lp)
-    if h then pcall(function() h:ApplyDescription(hd) end) end
-end)
-addToggle(skf,"Tenue Hamster","TenueHamster",function(v)
-    if not v then return end
-    local hd = Instance.new("HumanoidDescription")
-    hd.Head = 2608539495
-    local h = getHum(lp)
-    if h then pcall(function() h:ApplyDescription(hd) end) end
-end)
-addToggle(skf,"Tenue 92i","Tenue92i",function(v)
-    if not v then return end
-    local hd = Instance.new("HumanoidDescription")
-    hd.Shirt = 7483265234 hd.Pants = 7483267891
-    local h = getHum(lp)
-    if h then pcall(function() h:ApplyDescription(hd) end) end
-end)
-addToggle(skf,"Retirer tenues 3D","RetirerTenues3D",function(v)
-    local c = getChar(lp)
-    if not c then return end
-    for _, a in ipairs(c:GetChildren()) do
-        if a:IsA("Accessory") then a:Destroy() end
-    end
-end)
-
--- ── MISC ─────────────────────────────────────────────────────
-local mf = addTab("Misc")
-addSection(mf,"Configuration")
-addButton(mf,"SAUVEGARDER CONFIG",function()
-    local ok, data = pcall(function()
-        local t = {}
-        for k,v in pairs(CFG) do
-            if type(v) ~= "userdata" then t[k]=v end
-        end
-        return game:GetService("HttpService"):JSONEncode(t)
-    end)
-    if ok then
-        writefile("sauvagerie_guildwars_config.json", data)
-        warn("[SAUVAGERIE] Config sauvegardée.")
-    end
-end)
-addButton(mf,"CHARGER CONFIG",function()
-    local ok, data = pcall(function()
-        return game:GetService("HttpService"):JSONDecode(readfile("sauvagerie_guildwars_config.json"))
-    end)
-    if ok then
-        for k,v in pairs(data) do if CFG[k] ~= nil then CFG[k]=v end end
-        warn("[SAUVAGERIE] Config chargée.")
-    end
-end)
-addButton(mf,"RESET CONFIG FICHIER",function()
-    pcall(function() delfile("sauvagerie_guildwars_config.json") end)
-    warn("[SAUVAGERIE] Config reset.")
-end)
-
--- ── BOTTOM BUTTONS ───────────────────────────────────────────
-local bottomRow = Instance.new("Frame")
-bottomRow.Name             = "Bottom"
-bottomRow.Size             = UDim2.new(1,-164,0,38)
-bottomRow.Position         = UDim2.new(0,163,1,-42)
-bottomRow.BackgroundTransparency = 1
-bottomRow.Parent           = bodyFrame
-
-local list2 = Instance.new("UIListLayout",bottomRow)
-list2.FillDirection = Enum.FillDirection.Horizontal
-list2.Padding       = UDim.new(0,6)
-list2.VerticalAlignment   = Enum.VerticalAlignment.Center
-
-local function mkBottomBtn(lbl, col, cb)
-    local b = Instance.new("TextButton")
-    b.Size             = UDim2.new(0,120,0,32)
-    b.BackgroundColor3 = col
-    b.Text             = lbl
-    b.TextColor3       = Color3.fromRGB(255,255,255)
-    b.Font             = Enum.Font.GothamBold
-    b.TextSize         = 12
-    b.BorderSizePixel  = 0
-    b.AutoButtonColor  = false
-    b.Parent           = bottomRow
-    Instance.new("UICorner",b).CornerRadius = UDim.new(0,8)
-    b.MouseButton1Click:Connect(cb)
-    return b
 end
 
-mkBottomBtn("TikTok", Color3.fromRGB(0,0,0), function()
-    -- ouvre tiktok @sauvagerie via setclipboard
-    pcall(function() setclipboard("https://tiktok.com/@sauvagerie_script") end)
-    warn("[SAUVAGERIE] TikTok copié dans le presse-papier.")
-end)
+local function stepRemotes()
+    setStatus("🔌 Scan remotes...")
+    logSep()
+    log("── REMOTES", Color3.fromRGB(255,90,170))
+    logSep()
+    scanRemotes(ReplicatedStorage, "ReplicatedStorage", 0)
+    scanRemotes(Workspace,         "Workspace",         0)
+    pcall(function()
+        scanRemotes(game:GetService("ServerStorage"), "ServerStorage", 0)
+    end)
+    logInfo(string.format("Total remotes: %d", counts.Remotes))
+    setProgress(0.30)
+end
 
-mkBottomBtn("Discord", Color3.fromRGB(80,100,220), function()
-    pcall(function() setclipboard("https://discord.gg/sauvagerie") end)
-    warn("[SAUVAGERIE] Discord copié dans le presse-papier.")
-end)
+-- ============================================================
+--  ÉTAPE 3 — TIMERS
+-- ============================================================
+local function stepTimers()
+    setStatus("⏱ Scan timers...")
+    logSep()
+    log("── TIMERS / VALEURS", Color3.fromRGB(255,90,170))
+    logSep()
 
--- ── ACTIVER PREMIER ONGLET ────────────────────────────────────
-activateTab("Visual")
-
--- ── TIMER DISPLAY ─────────────────────────────────────────────
--- cherche un objet IntValue/StringValue "Timer" dans workspace
-RunService.Heartbeat:Connect(function()
-    local t = Workspace:FindFirstChild("Timer",true)
-    if t then
-        local s = t.Value
-        if type(s) == "number" then
-            local h = math.floor(s/3600)
-            local m = math.floor((s%3600)/60)
-            local sec = s%60
-            timeLbl.Text = string.format("TIME LEFT: %dh %02dm %02ds", h, m, sec)
+    local function scanTimers(root, path, depth)
+        if depth > 6 then return end
+        local ok, children = pcall(function() return root:GetChildren() end)
+        if not ok then return end
+        for _, obj in ipairs(children) do
+            local fullPath = path.."."..obj.Name
+            local nl = obj.Name:lower()
+            if obj:IsA("IntValue") or obj:IsA("NumberValue") or obj:IsA("StringValue") then
+                local entry = {
+                    name  = obj.Name,
+                    class = obj.ClassName,
+                    path  = fullPath,
+                    value = tostring(obj.Value),
+                }
+                if nl:find("time") or nl:find("timer") or nl:find("countdown")
+                or nl:find("clock") or nl:find("left") then
+                    entry.tag = "TIMER"
+                    table.insert(dump.timers, entry)
+                    addCount("Timers")
+                    logOk("[TIMER] "..obj.Name.." = "..tostring(obj.Value).." @ "..fullPath)
+                elseif nl:find("guild") or nl:find("war") or nl:find("score")
+                or nl:find("point") or nl:find("kill") then
+                    entry.tag = "SCORE"
+                    table.insert(dump.timers, entry)
+                    addCount("Timers")
+                    logWarn("[SCORE] "..obj.Name.." = "..tostring(obj.Value))
+                end
+            end
+            scanTimers(obj, fullPath, depth+1)
+            task.wait()
         end
     end
-end)
+    scanTimers(Workspace, "Workspace", 0)
+    scanTimers(ReplicatedStorage, "ReplicatedStorage", 0)
+    setProgress(0.50)
+end
 
-warn([[
-╔══════════════════════════════════╗
-║  SAUVAGERIE GUILD WARS LOADED    ║
-║  Delta Mobile · Luau             ║
-╚══════════════════════════════════╝
-]])
+-- ============================================================
+--  ÉTAPE 4 — TENUES / HUMANOID DESCRIPTION
+-- ============================================================
+local function stepTenues()
+    setStatus("👕 Scan tenues & HumanoidDescriptions...")
+    logSep()
+    log("── TENUES & HUMANOID DESC", Color3.fromRGB(255,90,170))
+    logSep()
+
+    -- Description actuelle du joueur
+    local h = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+    if h then
+        local ok, desc = pcall(function() return h:GetAppliedDescription() end)
+        if ok and desc then
+            local d = {
+                source    = "LocalPlayer (actuel)",
+                Head      = desc.Head,
+                Torso     = desc.Torso,
+                LeftArm   = desc.LeftArm,
+                RightArm  = desc.RightArm,
+                LeftLeg   = desc.LeftLeg,
+                RightLeg  = desc.RightLeg,
+                Face      = desc.Face,
+                Shirt     = desc.Shirt,
+                Pants     = desc.Pants,
+                GraphicTShirt = desc.GraphicTShirt,
+                HairAccessory  = desc.HairAccessory,
+                FaceAccessory  = desc.FaceAccessory,
+                BackAccessory  = desc.BackAccessory,
+                FrontAccessory = desc.FrontAccessory,
+                NeckAccessory  = desc.NeckAccessory,
+                ShouldersAccessory = desc.ShouldersAccessory,
+                WaistAccessory = desc.WaistAccessory,
+                ClimbAnimation = desc.ClimbAnimation,
+                FallAnimation  = desc.FallAnimation,
+                IdleAnimation  = desc.IdleAnimation,
+                JumpAnimation  = desc.JumpAnimation,
+                RunAnimation   = desc.RunAnimation,
+                SwimAnimation  = desc.SwimAnimation,
+                WalkAnimation  = desc.WalkAnimation,
+                BodyTypeScale  = desc.BodyTypeScale,
+                HeadScale      = desc.HeadScale,
+                HeightScale    = desc.HeightScale,
+                WidthScale     = desc.WidthScale,
+                ProportionScale = desc.ProportionScale,
+            }
+            table.insert(dump.humanoidDesc, d)
+            addCount("Tenues")
+            logOk("[SELF DESC] Head="..tostring(d.Head).." Shirt="..tostring(d.Shirt).." Pants="..tostring(d.Pants))
+            logInfo("  Face="..tostring(d.Face).." GraphicTShirt="..tostring(d.GraphicTShirt))
+            logInfo("  IdleAnim="..tostring(d.IdleAnimation).." RunAnim="..tostring(d.RunAnimation))
+        end
+    end
+
+    -- Descriptions des autres joueurs
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p == lp then continue end
+        local ch = p.Character
+        if not ch then continue end
+        local hum = ch:FindFirstChildOfClass("Humanoid")
+        if not hum then continue end
+        local ok, desc = pcall(function() return hum:GetAppliedDescription() end)
+        if ok and desc then
+            local d = {
+                source    = p.Name,
+                Head      = desc.Head,
+                Shirt     = desc.Shirt,
+                Pants     = desc.Pants,
+                Face      = desc.Face,
+                GraphicTShirt = desc.GraphicTShirt,
+                HairAccessory  = desc.HairAccessory,
+                FaceAccessory  = desc.FaceAccessory,
+                BackAccessory  = desc.BackAccessory,
+                ClimbAnimation = desc.ClimbAnimation,
+                IdleAnimation  = desc.IdleAnimation,
+                RunAnimation   = desc.RunAnimation,
+            }
+            table.insert(dump.humanoidDesc, d)
+            addCount("Tenues")
+            logOk("[PLAYER:"..p.Name.."] Head="..tostring(d.Head).." Shirt="..tostring(d.Shirt))
+        end
+        task.wait()
+    end
+
+    -- Scan objets tenue dans RS
+    local function scanTenues(root, path, depth)
+        if depth > 5 then return end
+        local ok, children = pcall(function() return root:GetChildren() end)
+        if not ok then return end
+        for _, obj in ipairs(children) do
+            local fullPath = path.."."..obj.Name
+            local nl = obj.Name:lower()
+            if obj:IsA("Shirt") or obj:IsA("Pants")
+            or obj:IsA("ShirtGraphic") or obj:IsA("SpecialMesh")
+            or obj:IsA("Accessory") or obj:IsA("CharacterMesh") then
+                local entry = {name=obj.Name, class=obj.ClassName, path=fullPath}
+                if obj:IsA("Shirt") then
+                    entry.ShirtTemplate = obj.ShirtTemplate
+                elseif obj:IsA("Pants") then
+                    entry.PantsTemplate = obj.PantsTemplate
+                elseif obj:IsA("ShirtGraphic") then
+                    entry.Graphic = obj.Graphic
+                end
+                table.insert(dump.tenues, entry)
+                addCount("Tenues")
+                logWarn("[TENUE:"..obj.ClassName.."] "..obj.Name.." @ "..fullPath)
+            elseif nl:find("skin") or nl:find("outfit") or nl:find("tenue")
+            or nl:find("costume") or nl:find("cloth") then
+                table.insert(dump.tenues, {name=obj.Name,class=obj.ClassName,path=fullPath,tag="FOLDER"})
+                addCount("Tenues")
+                logWarn("[TENUE FOLDER] "..obj.Name.." @ "..fullPath)
+            end
+            scanTenues(obj, fullPath, depth+1)
+            task.wait()
+        end
+    end
+    scanTenues(ReplicatedStorage, "ReplicatedStorage", 0)
+    scanTenues(Workspace,         "Workspace",         0)
+    setProgress(0.68)
+end
+
+-- ============================================================
+--  ÉTAPE 5 — ANIMATIONS
+-- ============================================================
+local function stepAnimations()
+    setStatus("🎬 Scan animations...")
+    logSep()
+    log("── ANIMATIONS", Color3.fromRGB(255,90,170))
+    logSep()
+
+    local function scanAnims(root, path, depth)
+        if depth > 6 then return end
+        local ok, children = pcall(function() return root:GetChildren() end)
+        if not ok then return end
+        for _, obj in ipairs(children) do
+            local fullPath = path.."."..obj.Name
+            if obj:IsA("Animation") then
+                local entry = {name=obj.Name, path=fullPath, AnimationId=obj.AnimationId}
+                table.insert(dump.animations, entry)
+                logInfo("[ANIM] "..obj.Name.." id="..obj.AnimationId)
+            end
+            scanAnims(obj, fullPath, depth+1)
+            task.wait()
+        end
+    end
+    scanAnims(ReplicatedStorage, "ReplicatedStorage", 0)
+    local ch = lp.Character
+    if ch then
+        local animator = ch:FindFirstChildOfClass("Animator")
+            or (ch:FindFirstChildOfClass("Humanoid") and
+                ch:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator"))
+        if animator then
+            local ok2, tracks = pcall(function() return animator:GetPlayingAnimationTracks() end)
+            if ok2 then
+                for _, t in ipairs(tracks) do
+                    logOk("[ANIM PLAYING] "..t.Name.." id="..t.Animation.AnimationId)
+                    table.insert(dump.animations, {
+                        name="PLAYING:"..t.Name,
+                        AnimationId=t.Animation.AnimationId,
+                        path="Animator"
+                    })
+                end
+            end
+        end
+    end
+    setProgress(0.80)
+end
+
+-- ============================================================
+--  ÉTAPE 6 — TOOLS & MISC
+-- ============================================================
+local function stepMisc()
+    setStatus("🔧 Scan tools & misc...")
+    logSep()
+    log("── TOOLS / WEAPONS", Color3.fromRGB(255,90,170))
+    logSep()
+
+    -- Tools du joueur
+    local bp = lp.Backpack
+    if bp then
+        for _, t in ipairs(bp:GetChildren()) do
+            if t:IsA("Tool") then
+                local entry = {name=t.Name, path="Backpack."..t.Name}
+                -- cherche un Handle
+                local handle = t:FindFirstChild("Handle")
+                if handle then entry.HandleSize = tostring(handle.Size) end
+                -- cherche remotes dans le tool
+                for _, c in ipairs(t:GetDescendants()) do
+                    if c:IsA("RemoteEvent") or c:IsA("RemoteFunction") then
+                        entry.remote = c.Name
+                        logOk("[TOOL REMOTE] "..t.Name.."."..c.Name)
+                    end
+                end
+                table.insert(dump.tools, entry)
+                addCount("Misc")
+                logOk("[TOOL] "..t.Name)
+            end
+        end
+    end
+
+    -- StarterGear
+    local sg2 = lp:FindFirstChild("StarterGear")
+    if sg2 then
+        for _, t in ipairs(sg2:GetChildren()) do
+            if t:IsA("Tool") then
+                table.insert(dump.tools, {name=t.Name, path="StarterGear."..t.Name})
+                addCount("Misc")
+                logInfo("[STARTERGEAR] "..t.Name)
+            end
+        end
+    end
+
+    logSep()
+    log("── MISC VALUES", Color3.fromRGB(255,90,170))
+    logSep()
+
+    -- Leaderstats
+    local ls = lp:FindFirstChild("leaderstats")
+    if ls then
+        for _, v in ipairs(ls:GetChildren()) do
+            local entry = {name=v.Name, value=tostring(v.Value), path="leaderstats."..v.Name}
+            table.insert(dump.misc, entry)
+            addCount("Misc")
+            logOk("[LEADERSTAT] "..v.Name.." = "..tostring(v.Value))
+        end
+    end
+
+    -- PlayerGui frames utiles
+    local pg = lp:FindFirstChild("PlayerGui")
+    if pg then
+        for _, gui in ipairs(pg:GetChildren()) do
+            logInfo("[GUI] "..gui.Name.." ("..gui.ClassName..")")
+            table.insert(dump.misc, {name=gui.Name, class=gui.ClassName, path="PlayerGui."..gui.Name})
+        end
+    end
+
+    -- Workspace notable
+    for _, obj in ipairs(Workspace:GetChildren()) do
+        local nl = obj.Name:lower()
+        if nl:find("guild") or nl:find("zone") or nl:find("spawn")
+        or nl:find("base") or nl:find("capture") or nl:find("flag") then
+            logOk("[WS NOTABLE] "..obj.Name.." ("..obj.ClassName..")")
+            local pos = ""
+            if obj:IsA("BasePart") then
+                pos = " pos="..tostring(obj.Position)
+            elseif obj:IsA("Model") then
+                local pf = obj:FindFirstChildOfClass("BasePart")
+                if pf then pos = " pos≈"..tostring(pf.Position) end
+            end
+            table.insert(dump.misc, {name=obj.Name, class=obj.ClassName, path="Workspace."..obj.Name, pos=pos})
+            addCount("Misc")
+        end
+    end
+
+    setProgress(0.92)
+end
+
+-- ============================================================
+--  ÉTAPE 7 — ÉCRITURE FICHIER
+-- ============================================================
+local function stepWrite()
+    setStatus("💾 Écriture dump_sauvagerie.txt...")
+    logSep()
+
+    local lines = {}
+    local function w(s) table.insert(lines, s) end
+
+    w("╔══════════════════════════════════════════════════════╗")
+    w("║        SAUVAGERIE GUILD WARS — FULL DUMP             ║")
+    w("╚══════════════════════════════════════════════════════╝")
+    w("")
+    w("── META ──────────────────────────────────────────────")
+    for k,v in pairs(dump.meta) do w(string.format("  %-20s = %s",k,tostring(v))) end
+
+    w("")
+    w("── REMOTES ("..#dump.remotes..") ──────────────────────────────────")
+    for _, r in ipairs(dump.remotes) do
+        w(string.format("  [%-10s] [%-8s] %s", r.tag or "?", r.class, r.path))
+    end
+
+    w("")
+    w("── TIMERS / SCORES ("..#dump.timers..") ─────────────────────────")
+    for _, t in ipairs(dump.timers) do
+        w(string.format("  [%-6s] %-24s = %-12s  @ %s", t.tag or "?", t.name, t.value, t.path))
+    end
+
+    w("")
+    w("── HUMANOID DESCRIPTIONS ("..#dump.humanoidDesc..") ──────────────────")
+    for _, d in ipairs(dump.humanoidDesc) do
+        w("  SOURCE: "..tostring(d.source))
+        w(string.format("    Head=%-12s  Shirt=%-12s  Pants=%-12s",
+            tostring(d.Head), tostring(d.Shirt), tostring(d.Pants)))
+        w(string.format("    Face=%-12s  GraphicTShirt=%s",
+            tostring(d.Face), tostring(d.GraphicTShirt)))
+        w(string.format("    HairAcc=%-10s  FaceAcc=%s",
+            tostring(d.HairAccessory), tostring(d.FaceAccessory)))
+        w(string.format("    IdleAnim=%-10s  RunAnim=%s",
+            tostring(d.IdleAnimation), tostring(d.RunAnimation)))
+        w(string.format("    WalkAnim=%-10s  JumpAnim=%s",
+            tostring(d.WalkAnimation), tostring(d.JumpAnimation)))
+        w(string.format("    BodyScale=%.2f  HeadScale=%.2f  Height=%.2f  Width=%.2f",
+            d.BodyTypeScale or 0, d.HeadScale or 0, d.HeightScale or 0, d.WidthScale or 0))
+        w("")
+    end
+
+    w("── TENUES OBJETS ("..#dump.tenues..") ──────────────────────────────")
+    for _, t in ipairs(dump.tenues) do
+        local extra = ""
+        if t.ShirtTemplate then extra = " tpl="..t.ShirtTemplate end
+        if t.PantsTemplate  then extra = " tpl="..t.PantsTemplate  end
+        if t.Graphic        then extra = " gfx="..t.Graphic        end
+        w(string.format("  [%-16s] %-30s%s", t.class, t.name, extra))
+        w(string.format("    @ %s", t.path))
+    end
+
+    w("")
+    w("── ANIMATIONS ("..#dump.animations..") ───────────────────────────────")
+    for _, a in ipairs(dump.animations) do
+        w(string.format("  %-30s  %s", a.name, a.AnimationId))
+    end
+
+    w("")
+    w("── TOOLS ("..#dump.tools..") ──────────────────────────────────────")
+    for _, t in ipairs(dump.tools) do
+        local extra = t.remote and "  remote="..t.remote or ""
+        w("  "..t.name.."  @ "..t.path..extra)
+    end
+
+    w("")
+    w("── MISC ("..#dump.misc..") ──────────────────────────────────────")
+    for _, m in ipairs(dump.misc) do
+        local val = m.value and (" = "..m.value) or ""
+        local pos = m.pos or ""
+        w(string.format("  %-30s%s%s", m.name, val, pos))
+    end
+
+    w("")
+    w("── JSON RAW ───────────────────────────────────────────")
+    local ok, json = pcall(function()
+        return HttpService:JSONEncode({
+            meta=dump.meta, remotes=dump.remotes, timers=dump.timers,
+            tenues=dump.tenues, animations=dump.animations,
+            tools=dump.tools, misc=dump.misc, humanoidDesc=dump.humanoidDesc
+        })
+    end)
+    if ok then w(json) else w("JSON encode error: "..tostring(json)) end
+
+    local content = table.concat(lines, "\n")
+    local writeOk, err = pcall(function()
+        writefile("dump_sauvagerie.txt", content)
+    end)
+    if writeOk then
+        logOk("Fichier écrit: dump_sauvagerie.txt")
+        logOk("Taille: "..string.format("%.1f KB", #content/1024))
+    else
+        logWarn("writefile error: "..tostring(err))
+        -- fallback clipboard
+        pcall(function() setclipboard(content) end)
+        logWarn("Contenu copié dans le presse-papier à la place.")
+    end
+
+    setProgress(1.0)
+    setStatus("✅ Dump terminé — "..#dump.remotes.." remotes · "..#dump.humanoidDesc.." descs")
+    dlBtn.Visible = true
+    dlBtn.MouseButton1Click:Connect(function()
+        -- re-copy path to clipboard
+        pcall(function() setclipboard("dump_sauvagerie.txt") end)
+        logOk("Chemin copié: dump_sauvagerie.txt")
+    end)
+end
+
+-- ============================================================
+--  PIPELINE
+-- ============================================================
+task.spawn(function()
+    task.wait(0.3)
+    local steps = {
+        {fn=stepMeta,       label="Métadonnées"},
+        {fn=stepRemotes,    label="Remotes"},
+        {fn=stepTimers,     label="Timers"},
+        {fn=stepTenues,     label="Tenues"},
+        {fn=stepAnimations, label="Animations"},
+        {fn=stepMisc,       label="Misc"},
+        {fn=stepWrite,      label="Écriture"},
+    }
+    for i, s in ipairs(steps) do
+        log(string.format("[%d/%d] %s", i, #steps, s.label),
+            Color3.fromRGB(255,180,100))
+        local ok, err = pcall(s.fn)
+        if not ok then
+            logWarn("Erreur étape "..s.label..": "..tostring(err))
+        end
+        task.wait(0.1)
+    end
+end)
