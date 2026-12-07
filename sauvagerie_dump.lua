@@ -1,58 +1,72 @@
 -- ============================================================
---  SAUVAGERIE GUILD WARS | CHEAT COMPLET v2
---  Remotes câblées depuis dump réel · Delta iOS · Luau
+--  PRADA | GUILD WARS v3  ·  Delta iOS · Luau
+--  Remotes: dump réel 2026-12-07
 -- ============================================================
 
-local Players        = game:GetService("Players")
-local RunService     = game:GetService("RunService")
-local UIS            = game:GetService("UserInputService")
-local TweenService   = game:GetService("TweenService")
-local Workspace      = game:GetService("Workspace")
-local CoreGui        = game:GetService("CoreGui")
-local RS             = game:GetService("ReplicatedStorage")
+local Players    = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS        = game:GetService("UserInputService")
+local TweenService=game:GetService("TweenService")
+local Workspace  = game:GetService("Workspace")
+local CoreGui    = game:GetService("CoreGui")
+local RS         = game:GetService("ReplicatedStorage")
+local Http       = game:GetService("HttpService")
 
 local lp  = Players.LocalPlayer
 local cam = Workspace.CurrentCamera
 
 -- ============================================================
---  REMOTES (dump réel)
+--  REMOTES (dump 2026-12-07 · PlaceId 85144937817055)
 -- ============================================================
-local R = RS:WaitForChild("Remotes", 5)
-local W = RS:WaitForChild("Weapons", 5)
-local E = RS:WaitForChild("Events",  5)
-local WD= RS:WaitForChild("Wardrobe",5)
-
-local function remote(parent, name)
-    if not parent then return nil end
-    return parent:FindFirstChild(name)
+local function safe(f,...) return pcall(f,...) end
+local function rem(path)
+    -- path ex: {"Remotes","Hit"} ou {"Events","DealDamage"}
+    local cur = RS
+    for _,s in ipairs(path) do
+        local nxt = cur:FindFirstChild(s)
+        if not nxt then return nil end
+        cur = nxt
+    end
+    return cur
 end
 
 local REM = {
-    Hit            = remote(R,  "Hit"),
-    DealDamage     = remote(E,  "DealDamage"),
-    BatteHit       = remote(W,  "BatteHit"),
-    SetHealth      = remote(E,  "SetHealth"),
-    Heal           = remote(R,  "Heal"),
-    RemoteGodmode  = remote(R,  "RemoteGodmode"),
-    KillPlayer     = remote(R,  "KillPlayer"),
-    SetWalkSpeed   = remote(R,  "SetWalkSpeed"),
-    AddCash        = remote(R,  "AddCash"),
-    AwardXP        = remote(E,  "AwardXP"),
-    AwardCash      = remote(E,  "AwardCash"),
-    GiveWeapon     = remote(E,  "GiveWeapon"),
-    GiveAllWeapons = remote(R,  "GiveAllWeapons"),
-    UnlockAllSkins = remote(R,  "UnlockAllSkins"),
-    TeleportPlayer = remote(R,  "TeleportPlayer"),
-    Respawn        = remote(R,  "Respawn"),
-    ForceRespawn   = remote(E,  "ForceRespawn"),
-    FarmInstance   = remote(R,  "FarmInstance"),
-    SetSkin        = remote(WD, "SetSkin"),
-    WardrobeApply  = remote(WD, "Apply"),
-    WardrobeSave   = remote(WD, "Save"),
-    RedeemCode     = remote(R,  "RedeemCode"),
-    KillReward     = remote(R,  "KillReward"),
-    Shoot          = remote(W and W:FindFirstChild("Remotes"), "Shoot"),
-    Headshot       = remote(W and W:FindFirstChild("Remotes"), "Headshot"),
+    Hit           = rem{"Remotes","Hit"},
+    DealDamage    = rem{"Events","DealDamage"},
+    BatteHit      = rem{"Weapons","BatteHit"},
+    BatteSwing    = rem{"Weapons","BatteSwing"},
+    BatteAim      = rem{"Weapons","BatteAim"},
+    Shoot         = rem{"Weapons","Remotes","Shoot"},
+    Headshot      = rem{"Weapons","Remotes","Headshot"},
+    SetHealth     = rem{"Events","SetHealth"},
+    Heal          = rem{"Remotes","Heal"},
+    RemoteGodmode = rem{"Remotes","RemoteGodmode"},
+    KillPlayer    = rem{"Remotes","KillPlayer"},
+    SetWalkSpeed  = rem{"Remotes","SetWalkSpeed"},
+    AddCash       = rem{"Remotes","AddCash"},
+    AwardXP       = rem{"Events","AwardXP"},
+    AwardCash     = rem{"Events","AwardCash"},
+    GiveWeapon    = rem{"Events","GiveWeapon"},
+    GiveAllWeapons= rem{"Remotes","GiveAllWeapons"},
+    UnlockAllSkins= rem{"Remotes","UnlockAllSkins"},
+    TeleportPlayer= rem{"Remotes","TeleportPlayer"},
+    Respawn       = rem{"Remotes","Respawn"},
+    ForceRespawn  = rem{"Events","ForceRespawn"},
+    FarmInstance  = rem{"Remotes","FarmInstance"},
+    SetSkin       = rem{"Wardrobe","SetSkin"},
+    WardrobeApply = rem{"Wardrobe","Apply"},
+    WardrobeSave  = rem{"Wardrobe","Save"},
+    RedeemCode    = rem{"Remotes","RedeemCode"},
+    KillReward    = rem{"Remotes","KillReward"},
+    Pain          = rem{"Remotes","Pain"},
+    Hurt          = rem{"Remotes","Hurt"},
+    CarHit        = rem{"Remotes","CarHit"},
+    StandTirHit   = rem{"Remotes","StandTirHit"},
+    SpectateHit   = rem{"Remotes","SpectateHit"},
+    RefillAmmo    = rem{"Events","RefillAmmo"},
+    BreakArmor    = rem{"Events","BreakArmor"},
+    ResetCooldowns= rem{"Events","ResetCooldowns"},
+    KillConfirm   = rem{"Remotes","KillConfirm"},
 }
 
 -- ============================================================
@@ -60,53 +74,33 @@ local REM = {
 -- ============================================================
 local CFG = {
     -- Visual
-    ESP          = false,
-    Box          = false,
-    Name         = false,
-    Tracer       = false,
-    Skeleton     = false,
-    HealthBar    = false,
-    ESPDist      = 2500,
-    BoxColor     = Color3.fromRGB(255,90,170),
-    TracerColor  = Color3.fromRGB(255,90,170),
-    SkelColor    = Color3.fromRGB(255,90,170),
-    RainbowESP   = false,
-
-    -- Combat
-    ShowFOV      = true,
-    FOVSize      = 130,
-    FOVColor     = Color3.fromRGB(255,90,170),
-    Aimbot       = false,
-    SilentAim    = false,
-    AimFOV       = true,
-    AimWall      = false,
-    AimTeam      = true,
-    AimSmooth    = 85,
-    AimDist      = 600,
-    AimPart      = "Head",
-    SilentDist   = 350,
-    SilentPart   = "Head",
-    SilentChance = 100,
-
-    -- Hacks serveur
-    Godmode      = false,
-    AutoHeal     = false,
-    AutoHealHP   = 80,
-    SpeedHack    = false,
-    WalkSpeed    = 50,
-    KillAura     = false,
-    KillAuraDist = 20,
-    AutoFarm     = false,
-
+    ESP=false, Box=false, Name=false, Tracer=false,
+    Skeleton=false, HealthBar=false, ESPDist=2500,
+    BoxColor=Color3.fromRGB(220,170,255),
+    TracerColor=Color3.fromRGB(220,170,255),
+    SkelColor=Color3.fromRGB(220,170,255),
+    RainbowESP=false,
+    -- FOV
+    ShowFOV=true, FOVSize=130, FOVColor=Color3.fromRGB(220,170,255),
+    -- Aimbot
+    Aimbot=false, AimFOV=true, AimWall=false, AimTeam=true,
+    AimSmooth=85, AimDist=600, AimPart="Head",
+    -- Silent Aim
+    SilentAim=false, SilentDist=350, SilentPart="Head", SilentChance=100,
+    -- Magic Bullet
+    MagicBullet=false, MBDamage=9999, MBPart="Head",
+    -- Godmode / Heal
+    Godmode=false, AutoHeal=false, AutoHealHP=80,
+    -- Speed
+    SpeedHack=false, WalkSpeed=50,
+    -- Combat serveur
+    KillAura=false, KillAuraDist=20,
     -- Player local
-    Fly          = false,
-    FlySpeed     = 60,
-    Noclip       = false,
-    Invisible    = false,
-
+    Fly=false, FlySpeed=60, Noclip=false, Invisible=false,
+    -- Farm
+    AutoFarm=false,
     -- Skin
-    RainbowOutfit = false,
-    RainbowSpeed  = 5,
+    RainbowOutfit=false, RainbowSpeed=5,
 }
 
 -- ============================================================
@@ -117,21 +111,20 @@ local function getRoot(p)  local c=getChar(p) return c and c:FindFirstChild("Hum
 local function getHead(p)  local c=getChar(p) return c and c:FindFirstChild("Head") end
 local function getHum(p)   local c=getChar(p) return c and c:FindFirstChildOfClass("Humanoid") end
 local function alive(p)    local h=getHum(p)  return h and h.Health>0 end
-local function sameTeam(p) return p.Team == lp.Team end
+local function sameTeam(p) return p.Team==lp.Team end
 
 local function w2s(pos)
-    local ok,v = pcall(function() return cam:WorldToViewportPoint(pos) end)
-    if ok and v.Z>0 then return Vector2.new(v.X,v.Y), true end
-    return Vector2.new(), false
+    local ok,v=pcall(function() return cam:WorldToViewportPoint(pos) end)
+    if ok and v.Z>0 then return Vector2.new(v.X,v.Y),true end
+    return Vector2.new(),false
 end
 
-local function wallClear(from, to)
-    local dir = (to-from)
-    local rp  = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    local lc = getChar(lp)
+local function wallClear(from,to)
+    local rp=RaycastParams.new()
+    rp.FilterType=Enum.RaycastFilterType.Exclude
+    local lc=getChar(lp)
     if lc then rp.FilterDescendantsInstances={lc} end
-    local res = Workspace:Raycast(from, dir, rp)
+    local res=Workspace:Raycast(from,to-from,rp)
     if not res then return true end
     for _,pl in ipairs(Players:GetPlayers()) do
         local c=getChar(pl)
@@ -140,28 +133,27 @@ local function wallClear(from, to)
     return false
 end
 
-local function closestTarget(useFOV, maxDist, useWall, useTeam)
-    local vp     = cam.ViewportSize
-    local center = Vector2.new(vp.X/2, vp.Y/2)
-    local best, bd = nil, math.huge
+local function closestTarget(useFOV,maxDist,useWall,useTeam)
+    local vp=cam.ViewportSize
+    local center=Vector2.new(vp.X/2,vp.Y/2)
+    local best,bd=nil,math.huge
     for _,p in ipairs(Players:GetPlayers()) do
         if p==lp then continue end
         if useTeam and sameTeam(p) then continue end
         if not alive(p) then continue end
-        local root = getRoot(p)
-        if not root then continue end
-        if (root.Position-cam.CFrame.Position).Magnitude > maxDist then continue end
-        local sp,vis = w2s(root.Position)
+        local root=getRoot(p) if not root then continue end
+        if (root.Position-cam.CFrame.Position).Magnitude>maxDist then continue end
+        local sp,vis=w2s(root.Position)
         if not vis then continue end
-        local d2 = (sp-center).Magnitude
-        if useFOV and d2 > CFG.FOVSize then continue end
-        if useWall and not wallClear(cam.CFrame.Position, root.Position) then continue end
-        if d2 < bd then bd=d2 best=p end
+        local d2=(sp-center).Magnitude
+        if useFOV and d2>CFG.FOVSize then continue end
+        if useWall and not wallClear(cam.CFrame.Position,root.Position) then continue end
+        if d2<bd then bd=d2 best=p end
     end
     return best
 end
 
-local function partPos(p, part)
+local function partPos(p,part)
     local c=getChar(p) if not c then return nil end
     local b=c:FindFirstChild(part) or c:FindFirstChild("HumanoidRootPart")
     return b and b.Position
@@ -170,15 +162,15 @@ end
 -- ============================================================
 --  DRAWING
 -- ============================================================
-local drawings = {}
-local function draw(cls, props)
+local drawings={}
+local function draw(cls,props)
     local d=Drawing.new(cls)
     for k,v in pairs(props) do d[k]=v end
     table.insert(drawings,d) return d
 end
 
-local espData = {}
-local BONES = {
+local espData={}
+local BONES={
     {"Head","UpperTorso"},{"UpperTorso","LowerTorso"},
     {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
     {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},
@@ -189,16 +181,14 @@ local BONES = {
 local function ensureESP(p)
     if espData[p] then return end
     local d={
-        box    = draw("Square",{Visible=false,Filled=false,Thickness=1.5,Color=CFG.BoxColor}),
-        name   = draw("Text",  {Visible=false,Size=13,Font=Drawing.Fonts.UI,Outline=true,Color=Color3.new(1,1,1)}),
-        tracer = draw("Line",  {Visible=false,Thickness=1,Color=CFG.TracerColor}),
-        hpBg   = draw("Square",{Visible=false,Filled=true,Color=Color3.new(0,0,0)}),
-        hpFg   = draw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(80,220,80)}),
-        bones  = {},
+        box   =draw("Square",{Visible=false,Filled=false,Thickness=1.5,Color=CFG.BoxColor}),
+        name  =draw("Text",  {Visible=false,Size=13,Font=Drawing.Fonts.UI,Outline=true,Color=Color3.new(1,1,1)}),
+        tracer=draw("Line",  {Visible=false,Thickness=1,Color=CFG.TracerColor}),
+        hpBg  =draw("Square",{Visible=false,Filled=true,Color=Color3.new(0,0,0)}),
+        hpFg  =draw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(80,220,80)}),
+        bones ={},
     }
-    for _=1,#BONES do
-        table.insert(d.bones, draw("Line",{Visible=false,Thickness=1,Color=CFG.SkelColor}))
-    end
+    for _=1,#BONES do table.insert(d.bones,draw("Line",{Visible=false,Thickness=1,Color=CFG.SkelColor})) end
     espData[p]=d
 end
 
@@ -211,7 +201,7 @@ local function removeESP(p)
     espData[p]=nil
 end
 
-local fovCircle = draw("Circle",{
+local fovCircle=draw("Circle",{
     Visible=CFG.ShowFOV, Color=CFG.FOVColor,
     Thickness=1.5, Filled=false, NumSides=64, Radius=CFG.FOVSize,
 })
@@ -224,59 +214,42 @@ local function rainbow() return Color3.fromHSV(hue,1,1) end
 -- ============================================================
 local function updateESP()
     local vp=cam.ViewportSize
-    fovCircle.Visible  = CFG.ShowFOV
-    fovCircle.Color    = CFG.FOVColor
-    fovCircle.Radius   = CFG.FOVSize
-    fovCircle.Position = Vector2.new(vp.X/2,vp.Y/2)
-
+    fovCircle.Visible=CFG.ShowFOV
+    fovCircle.Color=CFG.FOVColor
+    fovCircle.Radius=CFG.FOVSize
+    fovCircle.Position=Vector2.new(vp.X/2,vp.Y/2)
     for _,p in ipairs(Players:GetPlayers()) do
         if p==lp then continue end
         ensureESP(p)
         local d=espData[p]
         local c=getChar(p) local root=getRoot(p) local head=getHead(p)
-        local show = CFG.ESP and alive(p) and c and root and head
+        local show=CFG.ESP and alive(p) and c and root and head
         if not show then
             d.box.Visible=false d.name.Visible=false d.tracer.Visible=false
             d.hpBg.Visible=false d.hpFg.Visible=false
             for _,l in ipairs(d.bones) do l.Visible=false end
             continue
         end
-        if (root.Position-cam.CFrame.Position).Magnitude>CFG.ESPDist then
-            d.box.Visible=false continue end
-
+        if (root.Position-cam.CFrame.Position).Magnitude>CFG.ESPDist then d.box.Visible=false continue end
         local topSp,tv=w2s(head.Position+Vector3.new(0,head.Size.Y/2,0))
         local btSp,bv=w2s(root.Position-Vector3.new(0,2.5,0))
         if not tv or not bv then d.box.Visible=false continue end
-
         local h=math.abs(btSp.Y-topSp.Y)
         local w=h*0.5
         local col=CFG.RainbowESP and rainbow() or CFG.BoxColor
-
         d.box.Visible=CFG.Box d.box.Color=col
         d.box.Position=Vector2.new(topSp.X-w/2,topSp.Y)
         d.box.Size=Vector2.new(w,h)
-
-        d.name.Visible=CFG.Name
-        d.name.Text=p.Name
+        d.name.Visible=CFG.Name d.name.Text=p.Name
         d.name.Position=Vector2.new(topSp.X,topSp.Y-16)
-
-        d.tracer.Visible=CFG.Tracer
-        d.tracer.Color=CFG.RainbowESP and rainbow() or CFG.TracerColor
-        d.tracer.From=Vector2.new(vp.X/2,vp.Y)
-        d.tracer.To=btSp
-
+        d.tracer.Visible=CFG.Tracer d.tracer.Color=CFG.RainbowESP and rainbow() or CFG.TracerColor
+        d.tracer.From=Vector2.new(vp.X/2,vp.Y) d.tracer.To=btSp
         local hum=getHum(p)
-        local hp=hum and hum.Health or 0
-        local mhp=hum and hum.MaxHealth or 100
+        local hp=hum and hum.Health or 0 local mhp=hum and hum.MaxHealth or 100
         local pct=math.clamp(hp/mhp,0,1)
-        d.hpBg.Visible=CFG.HealthBar
-        d.hpBg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y)
-        d.hpBg.Size=Vector2.new(4,h)
-        d.hpFg.Visible=CFG.HealthBar
-        d.hpFg.Color=Color3.fromRGB((1-pct)*255,pct*255,50)
-        d.hpFg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y+h*(1-pct))
-        d.hpFg.Size=Vector2.new(4,h*pct)
-
+        d.hpBg.Visible=CFG.HealthBar d.hpBg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y) d.hpBg.Size=Vector2.new(4,h)
+        d.hpFg.Visible=CFG.HealthBar d.hpFg.Color=Color3.fromRGB((1-pct)*255,pct*255,50)
+        d.hpFg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y+h*(1-pct)) d.hpFg.Size=Vector2.new(4,h*pct)
         for i,pair in ipairs(BONES) do
             local b1=c:FindFirstChild(pair[1]) local b2=c:FindFirstChild(pair[2])
             local ln=d.bones[i]
@@ -299,17 +272,13 @@ local function runAimbot()
     if not t then return end
     local pos=partPos(t,CFG.AimPart) if not pos then return end
     local smooth=1-(math.clamp(CFG.AimSmooth,1,100)/100)
-    local sp=w2s(pos)
-    local vp=cam.ViewportSize
-    local center=Vector2.new(vp.X/2,vp.Y/2)
-    local delta=(pos-cam.CFrame.LookVector*10)
-    cam.CFrame=cam.CFrame:Lerp(CFrame.new(cam.CFrame.Position,pos), smooth*0.15)
+    cam.CFrame=cam.CFrame:Lerp(CFrame.new(cam.CFrame.Position,pos),smooth*0.15)
 end
 
 -- ============================================================
---  SILENT AIM HOOK
+--  SILENT AIM + MAGIC BULLET HOOK
 -- ============================================================
-local function hookSilent()
+local function hookSilentAndMB()
     local mt=getrawmetatable(game)
     if not mt then return end
     local old
@@ -318,23 +287,53 @@ local function hookSilent()
         old=mt.__namecall
         mt.__namecall=newcclosure(function(self,...)
             local method=getnamecallmethod()
-            if CFG.SilentAim and method=="FireServer" then
+            if method=="FireServer" then
                 local args={...}
-                local t=closestTarget(true,CFG.SilentDist,true,CFG.AimTeam)
-                if t and math.random(1,100)<=CFG.SilentChance then
-                    local c=getChar(t)
-                    if c then
-                        local part=c:FindFirstChild(CFG.SilentPart)
-                              or c:FindFirstChild("HumanoidRootPart")
-                        if part then
-                            for i,v in ipairs(args) do
-                                if typeof(v)=="Vector3" then args[i]=part.Position
-                                elseif typeof(v)=="CFrame" then args[i]=CFrame.new(part.Position)
-                                elseif typeof(v)=="Instance" and v:IsA("BasePart") then args[i]=part end
+
+                -- Magic Bullet : intercepte FireServer sur remotes tir
+                if CFG.MagicBullet then
+                    local t=closestTarget(true,CFG.AimDist,false,CFG.AimTeam)
+                    if t then
+                        -- Fire DealDamage direct avec dmg configuré
+                        local c=getChar(t)
+                        if c then
+                            local part=c:FindFirstChild(CFG.MBPart) or c:FindFirstChild("HumanoidRootPart")
+                            if part then
+                                -- Redirige les Vector3/CFrame/BasePart vers la cible
+                                for i,v in ipairs(args) do
+                                    if typeof(v)=="Vector3" then args[i]=part.Position
+                                    elseif typeof(v)=="CFrame" then args[i]=CFrame.new(part.Position)
+                                    elseif typeof(v)=="Instance" and v:IsA("BasePart") then args[i]=part end
+                                end
+                                -- Injecte aussi DealDamage en parallèle
+                                if REM.DealDamage then
+                                    task.spawn(function()
+                                        safe(function() REM.DealDamage:FireServer(c,CFG.MBDamage,CFG.MBPart) end)
+                                    end)
+                                end
                             end
                         end
                     end
                 end
+
+                -- Silent Aim classique
+                if CFG.SilentAim then
+                    local t2=closestTarget(true,CFG.SilentDist,true,CFG.AimTeam)
+                    if t2 and math.random(1,100)<=CFG.SilentChance then
+                        local c=getChar(t2)
+                        if c then
+                            local part=c:FindFirstChild(CFG.SilentPart) or c:FindFirstChild("HumanoidRootPart")
+                            if part then
+                                for i,v in ipairs(args) do
+                                    if typeof(v)=="Vector3" then args[i]=part.Position
+                                    elseif typeof(v)=="CFrame" then args[i]=CFrame.new(part.Position)
+                                    elseif typeof(v)=="Instance" and v:IsA("BasePart") then args[i]=part end
+                                end
+                            end
+                        end
+                    end
+                end
+
                 return old(self,table.unpack(args))
             end
             return old(self,...)
@@ -342,28 +341,23 @@ local function hookSilent()
         setreadonly(mt,true)
     end)
 end
-hookSilent()
+hookSilentAndMB()
 
 -- ============================================================
---  HACKS SERVEUR (remotes réelles)
+--  HACKS SERVEUR
 -- ============================================================
-
--- Godmode : fire RemoteGodmode + SetHealth max en boucle
 local godConn
 local function setGodmode(state)
     if godConn then godConn:Disconnect() godConn=nil end
     if state then
-        pcall(function() REM.RemoteGodmode:FireServer(true) end)
+        safe(function() REM.RemoteGodmode:FireServer(true) end)
         godConn=RunService.Heartbeat:Connect(function()
             if not CFG.Godmode then godConn:Disconnect() return end
-            pcall(function() REM.SetHealth:FireServer(100) end)
+            safe(function() REM.SetHealth:FireServer(100) end)
         end)
-    else
-        pcall(function() REM.RemoteGodmode:FireServer(false) end)
-    end
+    else safe(function() REM.RemoteGodmode:FireServer(false) end) end
 end
 
--- AutoHeal
 local healConn
 local function setAutoHeal(state)
     if healConn then healConn:Disconnect() healConn=nil end
@@ -371,30 +365,23 @@ local function setAutoHeal(state)
     healConn=RunService.Heartbeat:Connect(function()
         if not CFG.AutoHeal then healConn:Disconnect() return end
         local h=getHum(lp)
-        if h and h.Health < CFG.AutoHealHP then
-            pcall(function() REM.Heal:FireServer() end)
-        end
+        if h and h.Health<CFG.AutoHealHP then safe(function() REM.Heal:FireServer() end) end
     end)
 end
 
--- SpeedHack serveur
 local speedConn
 local function setSpeedHack(state)
     if speedConn then speedConn:Disconnect() speedConn=nil end
-    if not state then
-        pcall(function() REM.SetWalkSpeed:FireServer(16) end)
-        return
-    end
-    pcall(function() REM.SetWalkSpeed:FireServer(CFG.WalkSpeed) end)
+    if not state then safe(function() REM.SetWalkSpeed:FireServer(16) end) return end
+    safe(function() REM.SetWalkSpeed:FireServer(CFG.WalkSpeed) end)
     speedConn=RunService.Heartbeat:Connect(function()
         if not CFG.SpeedHack then
-            pcall(function() REM.SetWalkSpeed:FireServer(16) end)
-            speedConn:Disconnect() return
+            safe(function() REM.SetWalkSpeed:FireServer(16) end)
+            speedConn:Disconnect()
         end
     end)
 end
 
--- KillAura : DealDamage sur tous les ennemis à portée
 local auraConn
 local function setKillAura(state)
     if auraConn then auraConn:Disconnect() auraConn=nil end
@@ -408,34 +395,29 @@ local function setKillAura(state)
             if not alive(p) then continue end
             local pr=getRoot(p)
             if pr and (pr.Position-root.Position).Magnitude<=CFG.KillAuraDist then
-                pcall(function()
-                    REM.DealDamage:FireServer(p.Character, 100, "Head")
-                end)
-                pcall(function()
-                    REM.Hit:FireServer(p.Character, 100)
-                end)
+                safe(function() REM.DealDamage:FireServer(p.Character,100,"Head") end)
+                safe(function() REM.Hit:FireServer(p.Character,100) end)
             end
         end
     end)
 end
 
--- AutoFarm : FarmInstance en boucle
 local farmConn
 local function setAutoFarm(state)
     if farmConn then farmConn:Disconnect() farmConn=nil end
     if not state then return end
     farmConn=RunService.Heartbeat:Connect(function()
         if not CFG.AutoFarm then farmConn:Disconnect() return end
-        pcall(function() REM.FarmInstance:FireServer() end)
-        pcall(function() REM.AwardXP:FireServer(lp, 999) end)
-        pcall(function() REM.AwardCash:FireServer(lp, 999) end)
+        safe(function() REM.FarmInstance:FireServer() end)
+        safe(function() REM.AwardXP:FireServer(lp,999) end)
+        safe(function() REM.AwardCash:FireServer(lp,999) end)
     end)
 end
 
 -- ============================================================
 --  PLAYER LOCAL
 -- ============================================================
-local flyConn, noclipConn
+local flyConn,noclipConn
 
 local function startFly()
     if flyConn then flyConn:Disconnect() end
@@ -494,7 +476,8 @@ RunService.Heartbeat:Connect(function(dt)
     if CFG.Noclip and not noclipConn then startNoclip() end
     if CFG.Invisible then setInvisible(true) end
     if CFG.RainbowOutfit then
-        local c=getChar(lp) if c then
+        local c=getChar(lp)
+        if c then
             local col=rainbow()
             for _,p in ipairs(c:GetDescendants()) do
                 if p:IsA("BasePart") and p.Name~="HumanoidRootPart" then p.Color=col end
@@ -514,109 +497,199 @@ end)
 Players.PlayerRemoving:Connect(removeESP)
 
 -- ============================================================
---  GUI
+--  GUI — PRADA UI
 -- ============================================================
-if CoreGui:FindFirstChild("SauvMenu") then CoreGui:FindFirstChild("SauvMenu"):Destroy() end
+if CoreGui:FindFirstChild("PradaMenu") then CoreGui:FindFirstChild("PradaMenu"):Destroy() end
+
 local sg=Instance.new("ScreenGui",CoreGui)
-sg.Name="SauvMenu" sg.ResetOnSpawn=false sg.IgnoreGuiInset=true
+sg.Name="PradaMenu" sg.ResetOnSpawn=false sg.IgnoreGuiInset=true
 sg.DisplayOrder=100 sg.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 
-local WIN_W,WIN_H=720,480
+-- Palette
+local C = {
+    bg       = Color3.fromRGB(8,8,12),
+    panel    = Color3.fromRGB(14,14,20),
+    card     = Color3.fromRGB(20,20,30),
+    border   = Color3.fromRGB(80,60,120),
+    accent   = Color3.fromRGB(160,120,255),
+    accentDk = Color3.fromRGB(90,60,160),
+    text     = Color3.fromRGB(230,225,255),
+    sub      = Color3.fromRGB(130,120,160),
+    hdr      = Color3.fromRGB(18,10,30),
+    on       = Color3.fromRGB(140,100,255),
+    off      = Color3.fromRGB(40,35,55),
+    sec      = Color3.fromRGB(100,70,180),
+    danger   = Color3.fromRGB(180,50,80),
+    gold     = Color3.fromRGB(220,185,100),
+}
+
+local WIN_W,WIN_H=760,500
+
 local main=Instance.new("Frame",sg)
 main.Size=UDim2.new(0,WIN_W,0,WIN_H)
 main.Position=UDim2.new(0.5,-WIN_W/2,0.5,-WIN_H/2)
-main.BackgroundColor3=Color3.fromRGB(14,8,20)
-main.BorderSizePixel=0 main.Active=true
-Instance.new("UICorner",main).CornerRadius=UDim.new(0,12)
-local ms=Instance.new("UIStroke",main) ms.Color=Color3.fromRGB(220,50,140) ms.Thickness=2
+main.BackgroundColor3=C.bg main.BorderSizePixel=0 main.Active=true
+local mc=Instance.new("UICorner",main) mc.CornerRadius=UDim.new(0,14)
+local ms=Instance.new("UIStroke",main) ms.Color=C.border ms.Thickness=1.5
 
--- Header
+-- Shadow frame (cosmétique)
+local shadow=Instance.new("Frame",sg)
+shadow.Size=UDim2.new(0,WIN_W+16,0,WIN_H+16)
+shadow.Position=UDim2.new(0.5,-(WIN_W+16)/2,0.5,-(WIN_H+16)/2+6)
+shadow.BackgroundColor3=Color3.new(0,0,0) shadow.BackgroundTransparency=0.6
+shadow.BorderSizePixel=0 shadow.ZIndex=main.ZIndex-1
+Instance.new("UICorner",shadow).CornerRadius=UDim.new(0,18)
+
+-- ── HEADER ───────────────────────────────────────────────────
 local hdr=Instance.new("Frame",main)
-hdr.Size=UDim2.new(1,0,0,48) hdr.BackgroundColor3=Color3.fromRGB(160,25,90) hdr.BorderSizePixel=0
-Instance.new("UICorner",hdr).CornerRadius=UDim.new(0,12)
+hdr.Size=UDim2.new(1,0,0,52) hdr.BackgroundColor3=C.hdr hdr.BorderSizePixel=0
+Instance.new("UICorner",hdr).CornerRadius=UDim.new(0,14)
+-- correctif coin bas du header
 local hfix=Instance.new("Frame",hdr)
-hfix.Size=UDim2.new(1,0,0,12) hfix.Position=UDim2.new(0,0,1,-12)
-hfix.BackgroundColor3=Color3.fromRGB(160,25,90) hfix.BorderSizePixel=0
+hfix.Size=UDim2.new(1,0,0,14) hfix.Position=UDim2.new(0,0,1,-14)
+hfix.BackgroundColor3=C.hdr hfix.BorderSizePixel=0
+-- Ligne séparatrice sous header
+local sep=Instance.new("Frame",hdr)
+sep.Size=UDim2.new(1,-24,0,1) sep.Position=UDim2.new(0,12,1,-1)
+sep.BackgroundColor3=C.border sep.BorderSizePixel=0
+
+-- Logo image (ton P rouge)
+-- Encode ton image en base64 et colle-la ici, ou charge depuis rbxassetid si tu l'uploades
+-- Pour l'instant on utilise une Image label avec Content vide remplaçable
+local logoImg=Instance.new("ImageLabel",hdr)
+logoImg.Size=UDim2.new(0,32,0,32) logoImg.Position=UDim2.new(0,10,0.5,-16)
+logoImg.BackgroundTransparency=1
+-- ⬇ Remplace par rbxassetid://TON_ID après upload du logo
+logoImg.Image="rbxassetid://0"
+logoImg.ImageTransparency=1  -- invisible jusqu'à upload
+
+-- Fallback texte logo
+local logoTxt=Instance.new("TextLabel",hdr)
+logoTxt.Size=UDim2.new(0,32,0,32) logoTxt.Position=UDim2.new(0,10,0.5,-16)
+logoTxt.BackgroundTransparency=1 logoTxt.Text="𝐏"
+logoTxt.TextColor3=C.accent logoTxt.Font=Enum.Font.GothamBold logoTxt.TextSize=28
+logoTxt.TextXAlignment=Enum.TextXAlignment.Center
 
 local htitle=Instance.new("TextLabel",hdr)
-htitle.Size=UDim2.new(0.6,0,1,0) htitle.Position=UDim2.new(0,12,0,0)
-htitle.BackgroundTransparency=1 htitle.Text="⚔  SAUVAGERIE  GUILD WARS"
-htitle.TextColor3=Color3.new(1,1,1) htitle.Font=Enum.Font.GothamBold
-htitle.TextSize=16 htitle.TextXAlignment=Enum.TextXAlignment.Left
+htitle.Size=UDim2.new(0,180,1,0) htitle.Position=UDim2.new(0,50,0,0)
+htitle.BackgroundTransparency=1 htitle.Text="PRADA"
+htitle.TextColor3=C.text htitle.Font=Enum.Font.GothamBold htitle.TextSize=20
+htitle.TextXAlignment=Enum.TextXAlignment.Left
+htitle.TextTransparency=0
 
+-- Sous-titre version
+local hvers=Instance.new("TextLabel",hdr)
+hvers.Size=UDim2.new(0,120,0,16) hvers.Position=UDim2.new(0,50,1,-20)
+hvers.BackgroundTransparency=1 hvers.Text="v3 · Guild Wars"
+hvers.TextColor3=C.sub hvers.Font=Enum.Font.Gotham hvers.TextSize=10
+hvers.TextXAlignment=Enum.TextXAlignment.Left
+
+-- Player tag
 local hplayer=Instance.new("TextLabel",hdr)
-hplayer.Size=UDim2.new(0.38,0,1,0) hplayer.Position=UDim2.new(0.62,0,0,0)
-hplayer.BackgroundTransparency=1 hplayer.Text="PLAYER: "..lp.Name
-hplayer.TextColor3=Color3.fromRGB(255,200,230) hplayer.Font=Enum.Font.GothamBold
-hplayer.TextSize=12 hplayer.TextXAlignment=Enum.TextXAlignment.Right
+hplayer.Size=UDim2.new(0,220,1,0) hplayer.Position=UDim2.new(1,-274,0,0)
+hplayer.BackgroundTransparency=1 hplayer.Text="◈  "..lp.Name
+hplayer.TextColor3=C.sub hplayer.Font=Enum.Font.GothamBold hplayer.TextSize=12
+hplayer.TextXAlignment=Enum.TextXAlignment.Right
 
--- Toggle hide/show
+-- Bouton fermer ×
+local closeBtn=Instance.new("TextButton",hdr)
+closeBtn.Size=UDim2.new(0,30,0,30) closeBtn.Position=UDim2.new(1,-38,0.5,-15)
+closeBtn.BackgroundColor3=C.danger closeBtn.Text="×"
+closeBtn.TextColor3=Color3.new(1,1,1) closeBtn.Font=Enum.Font.GothamBold
+closeBtn.TextSize=18 closeBtn.BorderSizePixel=0 closeBtn.AutoButtonColor=false
+Instance.new("UICorner",closeBtn).CornerRadius=UDim.new(0,8)
+closeBtn.MouseButton1Click:Connect(function()
+    sg:Destroy()
+end)
+
+-- Bouton minimiser −/+
 local showBody=true
-local body -- défini plus bas
-local toggleBtn=Instance.new("TextButton",hdr)
-toggleBtn.Size=UDim2.new(0,28,0,28) toggleBtn.Position=UDim2.new(1,-36,0.5,-14)
-toggleBtn.BackgroundColor3=Color3.fromRGB(50,20,55) toggleBtn.Text="−"
-toggleBtn.TextColor3=Color3.new(1,1,1) toggleBtn.Font=Enum.Font.GothamBold
-toggleBtn.TextSize=18 toggleBtn.BorderSizePixel=0 toggleBtn.AutoButtonColor=false
-Instance.new("UICorner",toggleBtn).CornerRadius=UDim.new(0,6)
+local body  -- défini plus bas
+local minBtn=Instance.new("TextButton",hdr)
+minBtn.Size=UDim2.new(0,30,0,30) minBtn.Position=UDim2.new(1,-74,0.5,-15)
+minBtn.BackgroundColor3=C.accentDk minBtn.Text="−"
+minBtn.TextColor3=Color3.new(1,1,1) minBtn.Font=Enum.Font.GothamBold
+minBtn.TextSize=18 minBtn.BorderSizePixel=0 minBtn.AutoButtonColor=false
+Instance.new("UICorner",minBtn).CornerRadius=UDim.new(0,8)
 
 -- Drag
-local dr,ds,dp=false
+local dr,ds,dp=false,Vector3.new(),UDim2.new()
 hdr.InputBegan:Connect(function(i)
     if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
         dr=true ds=i.Position dp=main.Position end end)
 UIS.InputChanged:Connect(function(i)
-    if dr then local d=i.Position-ds
-        main.Position=UDim2.new(dp.X.Scale,dp.X.Offset+d.X,dp.Y.Scale,dp.Y.Offset+d.Y) end end)
+    if dr then
+        local d=i.Position-ds
+        main.Position=UDim2.new(dp.X.Scale,dp.X.Offset+d.X,dp.Y.Scale,dp.Y.Offset+d.Y)
+        shadow.Position=UDim2.new(
+            main.Position.X.Scale,main.Position.X.Offset-8,
+            main.Position.Y.Scale,main.Position.Y.Offset-2
+        )
+    end end)
 UIS.InputEnded:Connect(function(i)
     if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
         dr=false end end)
 
--- Body
+-- ── BODY ─────────────────────────────────────────────────────
 body=Instance.new("Frame",main)
-body.Size=UDim2.new(1,0,1,-48) body.Position=UDim2.new(0,0,0,48)
+body.Size=UDim2.new(1,0,1,-52) body.Position=UDim2.new(0,0,0,52)
 body.BackgroundTransparency=1
 
-toggleBtn.MouseButton1Click:Connect(function()
-    showBody=not showBody body.Visible=showBody
-    toggleBtn.Text=showBody and "−" or "+"
-    main.Size=showBody and UDim2.new(0,WIN_W,0,WIN_H) or UDim2.new(0,WIN_W,0,48)
+local function setBodyVisible(v)
+    showBody=v body.Visible=v
+    minBtn.Text=v and "−" or "+"
+    main.Size=v and UDim2.new(0,WIN_W,0,WIN_H) or UDim2.new(0,WIN_W,0,52)
+    shadow.Size=v and UDim2.new(0,WIN_W+16,0,WIN_H+16) or UDim2.new(0,WIN_W+16,0,68)
+end
+minBtn.MouseButton1Click:Connect(function() setBodyVisible(not showBody) end)
+
+-- Toggle clavier RightShift
+UIS.InputBegan:Connect(function(i,proc)
+    if proc then return end
+    if i.KeyCode==Enum.KeyCode.RightShift then
+        if sg and sg.Parent then
+            setBodyVisible(not showBody)
+        end
+    end
 end)
 
--- Sidebar
+-- ── SIDEBAR ──────────────────────────────────────────────────
 local sidebar=Instance.new("Frame",body)
-sidebar.Size=UDim2.new(0,148,1,0) sidebar.BackgroundColor3=Color3.fromRGB(10,5,16)
-sidebar.BorderSizePixel=0
+sidebar.Size=UDim2.new(0,160,1,0) sidebar.BackgroundColor3=C.panel sidebar.BorderSizePixel=0
+Instance.new("UICorner",sidebar).CornerRadius=UDim.new(0,10)
 local slist=Instance.new("UIListLayout",sidebar)
 slist.FillDirection=Enum.FillDirection.Vertical slist.Padding=UDim.new(0,4)
 slist.HorizontalAlignment=Enum.HorizontalAlignment.Center
-Instance.new("UIPadding",sidebar).PaddingTop=UDim.new(0,8)
+local spad=Instance.new("UIPadding",sidebar)
+spad.PaddingTop=UDim.new(0,10) spad.PaddingBottom=UDim.new(0,8)
 
--- Content scroll
+-- ── CONTENT ──────────────────────────────────────────────────
 local content=Instance.new("ScrollingFrame",body)
-content.Size=UDim2.new(1,-152,1,-4) content.Position=UDim2.new(0,151,0,2)
+content.Size=UDim2.new(1,-168,1,-8) content.Position=UDim2.new(0,164,0,4)
 content.BackgroundTransparency=1 content.BorderSizePixel=0
-content.ScrollBarThickness=4 content.ScrollBarImageColor3=Color3.fromRGB(220,50,140)
+content.ScrollBarThickness=3 content.ScrollBarImageColor3=C.accent
 content.CanvasSize=UDim2.new(0,0,0,0) content.AutomaticCanvasSize=Enum.AutomaticSize.Y
 local clist=Instance.new("UIListLayout",content)
 clist.FillDirection=Enum.FillDirection.Vertical clist.Padding=UDim.new(0,5)
 local cpad=Instance.new("UIPadding",content)
 cpad.PaddingLeft=UDim.new(0,8) cpad.PaddingTop=UDim.new(0,8) cpad.PaddingRight=UDim.new(0,8)
 
--- ── UI COMPONENTS ────────────────────────────────────────────
+-- ── COMPOSANTS UI ────────────────────────────────────────────
 local TABS={} local activeTab=nil
 
-local function tabBtn(name)
+local function tabBtn(name,icon)
     local b=Instance.new("TextButton",sidebar)
-    b.Size=UDim2.new(0,138,0,36) b.BackgroundColor3=Color3.fromRGB(28,16,34)
-    b.TextColor3=Color3.fromRGB(160,140,165) b.Font=Enum.Font.GothamBold
-    b.TextSize=13 b.Text=name b.BorderSizePixel=0 b.AutoButtonColor=false
+    b.Size=UDim2.new(0,148,0,38)
+    b.BackgroundColor3=C.card
+    b.TextColor3=C.sub b.Font=Enum.Font.GothamBold
+    b.TextSize=12 b.Text=(icon and icon.." " or "")..name
+    b.BorderSizePixel=0 b.AutoButtonColor=false
     Instance.new("UICorner",b).CornerRadius=UDim.new(0,8)
     return b
 end
 
-local function addTab(name)
-    local btn=tabBtn(name)
+local function addTab(name,icon)
+    local btn=tabBtn(name,icon)
     local frame=Instance.new("Frame",content)
     frame.Size=UDim2.new(1,0,0,0) frame.AutomaticSize=Enum.AutomaticSize.Y
     frame.BackgroundTransparency=1 frame.Visible=false
@@ -624,13 +697,11 @@ local function addTab(name)
     fl.FillDirection=Enum.FillDirection.Vertical fl.Padding=UDim.new(0,5)
     TABS[name]={btn=btn,frame=frame}
     btn.MouseButton1Click:Connect(function()
-        for n,t in pairs(TABS) do
-            t.btn.BackgroundColor3=Color3.fromRGB(28,16,34)
-            t.btn.TextColor3=Color3.fromRGB(160,140,165)
+        for _,t in pairs(TABS) do
+            TweenService:Create(t.btn,TweenInfo.new(0.12),{BackgroundColor3=C.card,TextColor3=C.sub}):Play()
             t.frame.Visible=false
         end
-        btn.BackgroundColor3=Color3.fromRGB(220,50,140)
-        btn.TextColor3=Color3.new(1,1,1)
+        TweenService:Create(btn,TweenInfo.new(0.12),{BackgroundColor3=C.accentDk,TextColor3=C.text}):Play()
         frame.Visible=true activeTab=name
     end)
     return frame
@@ -638,57 +709,58 @@ end
 
 local function section(parent,label)
     local f=Instance.new("TextLabel",parent)
-    f.Size=UDim2.new(1,0,0,22) f.BackgroundColor3=Color3.fromRGB(160,25,90)
-    f.BorderSizePixel=0 f.Text="  "..label f.TextColor3=Color3.new(1,1,1)
-    f.Font=Enum.Font.GothamBold f.TextSize=11 f.TextXAlignment=Enum.TextXAlignment.Left
+    f.Size=UDim2.new(1,0,0,22) f.BackgroundColor3=C.sec
+    f.BorderSizePixel=0 f.Text="  ▸  "..string.upper(label)
+    f.TextColor3=Color3.new(1,1,1) f.Font=Enum.Font.GothamBold
+    f.TextSize=10 f.TextXAlignment=Enum.TextXAlignment.Left
     Instance.new("UICorner",f).CornerRadius=UDim.new(0,6)
 end
 
 local function toggle(parent,label,key,onChange)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,36) row.BackgroundColor3=Color3.fromRGB(24,14,30)
-    row.BorderSizePixel=0
+    row.Size=UDim2.new(1,0,0,38) row.BackgroundColor3=C.card row.BorderSizePixel=0
     Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
-    Instance.new("UIStroke",row).Color=Color3.fromRGB(50,25,60)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-74,1,0) lbl.Position=UDim2.new(0,10,0,0)
-    lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=Color3.fromRGB(230,230,230)
+    lbl.Size=UDim2.new(1,-74,1,0) lbl.Position=UDim2.new(0,12,0,0)
+    lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=C.text
     lbl.Font=Enum.Font.Gotham lbl.TextSize=12 lbl.TextXAlignment=Enum.TextXAlignment.Left
-    local pill=Instance.new("TextButton",row)
-    pill.Size=UDim2.new(0,52,0,22) pill.Position=UDim2.new(1,-62,0.5,-11)
-    pill.Text=CFG[key] and "ON" or "OFF"
-    pill.TextColor3=Color3.new(1,1,1) pill.Font=Enum.Font.GothamBold pill.TextSize=11
-    pill.BorderSizePixel=0 pill.AutoButtonColor=false
-    pill.BackgroundColor3=CFG[key] and Color3.fromRGB(220,50,140) or Color3.fromRGB(50,30,60)
-    Instance.new("UICorner",pill).CornerRadius=UDim.new(0,20)
-    pill.MouseButton1Click:Connect(function()
+    -- Switch pill
+    local track=Instance.new("Frame",row)
+    track.Size=UDim2.new(0,52,0,24) track.Position=UDim2.new(1,-62,0.5,-12)
+    track.BackgroundColor3=CFG[key] and C.on or C.off track.BorderSizePixel=0
+    Instance.new("UICorner",track).CornerRadius=UDim.new(0,20)
+    local knob=Instance.new("Frame",track)
+    knob.Size=UDim2.new(0,18,0,18) knob.Position=CFG[key] and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)
+    knob.BackgroundColor3=Color3.new(1,1,1) knob.BorderSizePixel=0
+    Instance.new("UICorner",knob).CornerRadius=UDim.new(0,10)
+    local btn=Instance.new("TextButton",row)
+    btn.Size=UDim2.new(1,0,1,0) btn.BackgroundTransparency=1 btn.Text="" btn.BorderSizePixel=0
+    btn.MouseButton1Click:Connect(function()
         CFG[key]=not CFG[key]
-        pill.Text=CFG[key] and "ON" or "OFF"
-        pill.BackgroundColor3=CFG[key] and Color3.fromRGB(220,50,140) or Color3.fromRGB(50,30,60)
-        if onChange then onChange(CFG[key]) end
+        local v=CFG[key]
+        TweenService:Create(track,TweenInfo.new(0.12),{BackgroundColor3=v and C.on or C.off}):Play()
+        TweenService:Create(knob,TweenInfo.new(0.12),{Position=v and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)}):Play()
+        if onChange then onChange(v) end
     end)
 end
 
 local function slider(parent,label,key,mn,mx,onChange)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,50) row.BackgroundColor3=Color3.fromRGB(24,14,30)
-    row.BorderSizePixel=0
+    row.Size=UDim2.new(1,0,0,52) row.BackgroundColor3=C.card row.BorderSizePixel=0
     Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
-    Instance.new("UIStroke",row).Color=Color3.fromRGB(50,25,60)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-10,0,20) lbl.Position=UDim2.new(0,10,0,4)
+    lbl.Size=UDim2.new(1,-10,0,20) lbl.Position=UDim2.new(0,12,0,5)
     lbl.BackgroundTransparency=1
-    lbl.Text=label.."  "..tostring(CFG[key])
-    lbl.TextColor3=Color3.fromRGB(230,230,230) lbl.Font=Enum.Font.Gotham lbl.TextSize=12
+    lbl.Text=label.."   "..tostring(CFG[key])
+    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=12
     lbl.TextXAlignment=Enum.TextXAlignment.Left
     local track=Instance.new("Frame",row)
-    track.Size=UDim2.new(1,-20,0,6) track.Position=UDim2.new(0,10,0,30)
-    track.BackgroundColor3=Color3.fromRGB(50,30,60) track.BorderSizePixel=0
+    track.Size=UDim2.new(1,-24,0,5) track.Position=UDim2.new(0,12,0,32)
+    track.BackgroundColor3=C.off track.BorderSizePixel=0
     Instance.new("UICorner",track).CornerRadius=UDim.new(0,4)
-    local pct=(CFG[key]-mn)/(mx-mn)
+    local pct=math.clamp((CFG[key]-mn)/(mx-mn),0,1)
     local fill=Instance.new("Frame",track)
-    fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=Color3.fromRGB(220,50,140)
-    fill.BorderSizePixel=0
+    fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=C.accent fill.BorderSizePixel=0
     Instance.new("UICorner",fill).CornerRadius=UDim.new(0,4)
     local knob=Instance.new("TextButton",track)
     knob.Size=UDim2.new(0,14,0,14) knob.Position=UDim2.new(pct,-7,0.5,-7)
@@ -701,7 +773,7 @@ local function slider(parent,label,key,mn,mx,onChange)
         local val=math.round(mn+(mx-mn)*t2)
         CFG[key]=val fill.Size=UDim2.new(t2,0,1,0)
         knob.Position=UDim2.new(t2,-7,0.5,-7)
-        lbl.Text=label.."  "..tostring(val)
+        lbl.Text=label.."   "..tostring(val)
         if onChange then onChange(val) end
     end
     knob.InputBegan:Connect(function(i)
@@ -710,8 +782,7 @@ local function slider(parent,label,key,mn,mx,onChange)
     track.InputBegan:Connect(function(i)
         if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
             sliding=true upd(i) end end)
-    UIS.InputChanged:Connect(function(i)
-        if sliding then upd(i) end end)
+    UIS.InputChanged:Connect(function(i) if sliding then upd(i) end end)
     UIS.InputEnded:Connect(function(i)
         if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
             sliding=false end end)
@@ -719,21 +790,19 @@ end
 
 local function selector(parent,label,key,opts)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,36) row.BackgroundColor3=Color3.fromRGB(24,14,30)
-    row.BorderSizePixel=0
+    row.Size=UDim2.new(1,0,0,38) row.BackgroundColor3=C.card row.BorderSizePixel=0
     Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
-    Instance.new("UIStroke",row).Color=Color3.fromRGB(50,25,60)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-110,1,0) lbl.Position=UDim2.new(0,10,0,0)
-    lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=Color3.fromRGB(230,230,230)
+    lbl.Size=UDim2.new(1,-110,1,0) lbl.Position=UDim2.new(0,12,0,0)
+    lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=C.text
     lbl.Font=Enum.Font.Gotham lbl.TextSize=12 lbl.TextXAlignment=Enum.TextXAlignment.Left
     local idx=1
     for i,v in ipairs(opts) do if v==CFG[key] then idx=i end end
     local pill=Instance.new("TextButton",row)
-    pill.Size=UDim2.new(0,86,0,24) pill.Position=UDim2.new(1,-96,0.5,-12)
+    pill.Size=UDim2.new(0,90,0,26) pill.Position=UDim2.new(1,-98,0.5,-13)
     pill.Text=opts[idx] pill.TextColor3=Color3.new(1,1,1) pill.Font=Enum.Font.GothamBold
     pill.TextSize=11 pill.BorderSizePixel=0 pill.AutoButtonColor=false
-    pill.BackgroundColor3=Color3.fromRGB(220,50,140)
+    pill.BackgroundColor3=C.accentDk
     Instance.new("UICorner",pill).CornerRadius=UDim.new(0,8)
     pill.MouseButton1Click:Connect(function()
         idx=(idx%#opts)+1 CFG[key]=opts[idx] pill.Text=opts[idx] end)
@@ -741,16 +810,15 @@ end
 
 local function actionBtn(parent,label,col,onClick)
     local b=Instance.new("TextButton",parent)
-    b.Size=UDim2.new(1,0,0,36) b.BackgroundColor3=col or Color3.fromRGB(40,20,55)
+    b.Size=UDim2.new(1,0,0,38) b.BackgroundColor3=col or C.card
     b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.GothamBold b.TextSize=13
     b.Text=label b.BorderSizePixel=0 b.AutoButtonColor=false
     Instance.new("UICorner",b).CornerRadius=UDim.new(0,8)
-    Instance.new("UIStroke",b).Color=Color3.fromRGB(220,50,140)
     b.MouseButton1Click:Connect(onClick)
     b.MouseEnter:Connect(function()
-        TweenService:Create(b,TweenInfo.new(0.15),{BackgroundColor3=Color3.fromRGB(220,50,140)}):Play() end)
+        TweenService:Create(b,TweenInfo.new(0.12),{BackgroundColor3=C.accent}):Play() end)
     b.MouseLeave:Connect(function()
-        TweenService:Create(b,TweenInfo.new(0.15),{BackgroundColor3=col or Color3.fromRGB(40,20,55)}):Play() end)
+        TweenService:Create(b,TweenInfo.new(0.12),{BackgroundColor3=col or C.card}):Play() end)
 end
 
 -- ============================================================
@@ -758,83 +826,101 @@ end
 -- ============================================================
 
 -- VISUAL
-local vf=addTab("Visual")
+local vf=addTab("Visual","👁")
 section(vf,"ESP")
-toggle(vf,"ESP Enabled","ESP")
-toggle(vf,"Box","Box")
-toggle(vf,"Name","Name")
-toggle(vf,"Tracer","Tracer")
-toggle(vf,"Skeleton","Skeleton")
-toggle(vf,"Health Bar","HealthBar")
+toggle(vf,"ESP Activé","ESP")
+toggle(vf,"Boîtes","Box")
+toggle(vf,"Noms","Name")
+toggle(vf,"Traceurs","Tracer")
+toggle(vf,"Squelette","Skeleton")
+toggle(vf,"Barre de vie","HealthBar")
 toggle(vf,"Rainbow ESP","RainbowESP")
-slider(vf,"ESP Distance","ESPDist",100,5000)
+slider(vf,"Distance ESP","ESPDist",100,5000)
 
 -- COMBAT
-local cf=addTab("Combat")
+local cf=addTab("Combat","🎯")
 section(cf,"FOV")
-toggle(cf,"Show FOV","ShowFOV",function(v) fovCircle.Visible=v end)
-slider(cf,"FOV Size","FOVSize",10,400,function(v) fovCircle.Radius=v end)
+toggle(cf,"Afficher FOV","ShowFOV",function(v) fovCircle.Visible=v end)
+slider(cf,"Taille FOV","FOVSize",10,400,function(v) fovCircle.Radius=v end)
 section(cf,"Aimbot")
 toggle(cf,"Aimbot","Aimbot")
-toggle(cf,"Use FOV","AimFOV")
-toggle(cf,"Wall Check","AimWall")
-toggle(cf,"Team Check","AimTeam")
+toggle(cf,"Vérif FOV","AimFOV")
+toggle(cf,"Vérif Murs","AimWall")
+toggle(cf,"Équipe","AimTeam")
 slider(cf,"Smooth","AimSmooth",1,100)
-slider(cf,"Max Distance","AimDist",50,2000)
-selector(cf,"Aim Part","AimPart",{"Head","UpperTorso","HumanoidRootPart"})
+slider(cf,"Distance Max","AimDist",50,2000)
+selector(cf,"Partie Visée","AimPart",{"Head","UpperTorso","HumanoidRootPart"})
 section(cf,"Silent Aim")
 toggle(cf,"Silent Aim","SilentAim")
-slider(cf,"Silent Distance","SilentDist",50,2000)
-slider(cf,"Hit Chance %","SilentChance",1,100)
-selector(cf,"Silent Part","SilentPart",{"Head","UpperTorso","HumanoidRootPart"})
+slider(cf,"Distance Silent","SilentDist",50,2000)
+slider(cf,"Chance Hit %","SilentChance",1,100)
+selector(cf,"Partie Silent","SilentPart",{"Head","UpperTorso","HumanoidRootPart"})
+section(cf,"Magic Bullet")
+toggle(cf,"Magic Bullet","MagicBullet")
+-- Magic Bullet : hook __namecall redirige TOUS les FireServer tir vers la cible + DealDamage injecté
+-- Damage injecté via REM.DealDamage · part configurable
+slider(cf,"MB Damage","MBDamage",100,99999)
+selector(cf,"MB Partie","MBPart",{"Head","UpperTorso","HumanoidRootPart"})
 
 -- SERVEUR
-local sf=addTab("Serveur")
+local sf=addTab("Serveur","🛡")
 section(sf,"Godmode / Heal")
 toggle(sf,"Godmode","Godmode",function(v) setGodmode(v) end)
 toggle(sf,"Auto Heal","AutoHeal",function(v) setAutoHeal(v) end)
-slider(sf,"Seuil Heal HP","AutoHealHP",1,100)
+slider(sf,"Seuil HP Heal","AutoHealHP",1,100)
 section(sf,"Vitesse")
 toggle(sf,"Speed Hack","SpeedHack",function(v) setSpeedHack(v) end)
 slider(sf,"Walk Speed","WalkSpeed",16,500,function(v)
-    if CFG.SpeedHack then pcall(function() REM.SetWalkSpeed:FireServer(v) end) end end)
+    if CFG.SpeedHack then safe(function() REM.SetWalkSpeed:FireServer(v) end) end end)
 section(sf,"Combat")
 toggle(sf,"Kill Aura","KillAura",function(v) setKillAura(v) end)
-slider(sf,"Aura Distance","KillAuraDist",5,100)
-section(sf,"Actions")
-actionBtn(sf,"💰 Add Cash",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.AddCash:FireServer(99999) end)
-    pcall(function() REM.AwardCash:FireServer(lp,99999) end)
+slider(sf,"Rayon Aura","KillAuraDist",5,100)
+section(sf,"Actions Rapides")
+actionBtn(sf,"💰  AddCash 99999",C.card,function()
+    safe(function() REM.AddCash:FireServer(99999) end)
+    safe(function() REM.AwardCash:FireServer(lp,99999) end)
 end)
-actionBtn(sf,"⭐ Award XP",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.AwardXP:FireServer(lp,99999) end)
+actionBtn(sf,"⭐  AwardXP 99999",C.card,function()
+    safe(function() REM.AwardXP:FireServer(lp,99999) end)
 end)
-actionBtn(sf,"🔫 Give All Weapons",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.GiveAllWeapons:FireServer() end)
+actionBtn(sf,"🔫  Toutes les Armes",C.card,function()
+    safe(function() REM.GiveAllWeapons:FireServer() end)
+    safe(function() REM.GiveWeapon:FireServer("all") end)
 end)
-actionBtn(sf,"💀 Kill Aura ONCE",Color3.fromRGB(100,20,20),function()
-    local root=getRoot(lp) if not root then return end
+actionBtn(sf,"💊  Refill Munitions",C.card,function()
+    safe(function() REM.RefillAmmo:FireServer() end)
+end)
+actionBtn(sf,"🛡  Reset Cooldowns",C.card,function()
+    safe(function() REM.ResetCooldowns:FireServer() end)
+end)
+actionBtn(sf,"💀  Kill Aura ONCE",C.danger,function()
     for _,p in ipairs(Players:GetPlayers()) do
         if p~=lp and alive(p) then
-            pcall(function() REM.DealDamage:FireServer(p.Character,9999,"Head") end)
-            pcall(function() REM.Hit:FireServer(p.Character,9999) end)
+            safe(function() REM.DealDamage:FireServer(p.Character,9999,"Head") end)
+            safe(function() REM.Hit:FireServer(p.Character,9999) end)
+            safe(function() REM.Pain:FireServer(p.Character,9999) end)
+            safe(function() REM.Hurt:FireServer(p.Character,9999) end)
         end
     end
 end)
-actionBtn(sf,"🔄 Respawn",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.Respawn:FireServer() end)
+actionBtn(sf,"🔄  Respawn",C.card,function()
+    safe(function() REM.Respawn:FireServer() end)
+    safe(function() REM.ForceRespawn:FireServer() end)
+end)
+actionBtn(sf,"🔰  Break Armor",C.card,function()
+    for _,p in ipairs(Players:GetPlayers()) do
+        if p~=lp then safe(function() REM.BreakArmor:FireServer(p.Character) end) end
+    end
 end)
 
 -- FARM
-local ff=addTab("Farm")
+local ff=addTab("Farm","🌾")
 section(ff,"Auto Farm")
 toggle(ff,"Auto Farm","AutoFarm",function(v) setAutoFarm(v) end)
 section(ff,"Téléport Zones")
-local ZONES={
-    "SafeZoneSpawn","ZonesLocales","FarmZones","RedZones","ZoneZombies","GUILD_Essayage"
-}
+local ZONES={"SafeZoneSpawn","ZonesLocales","FarmZones","RedZones","ZoneZombies","GUILD_Essayage"}
 for _,zname in ipairs(ZONES) do
-    actionBtn(ff,"📍 TP → "..zname,Color3.fromRGB(30,15,40),function()
+    actionBtn(ff,"📍  TP → "..zname,C.card,function()
         local z=Workspace:FindFirstChild(zname,true)
         if z then
             local root=getRoot(lp)
@@ -843,7 +929,7 @@ for _,zname in ipairs(ZONES) do
                     or (z:FindFirstChildOfClass("BasePart") and z:FindFirstChildOfClass("BasePart").Position)
                 if pos then
                     root.CFrame=CFrame.new(pos+Vector3.new(0,5,0))
-                    pcall(function() REM.TeleportPlayer:FireServer(pos+Vector3.new(0,5,0)) end)
+                    safe(function() REM.TeleportPlayer:FireServer(pos+Vector3.new(0,5,0)) end)
                 end
             end
         end
@@ -851,40 +937,39 @@ for _,zname in ipairs(ZONES) do
 end
 
 -- PLAYER
-local pf=addTab("Player")
+local pf=addTab("Player","🧍")
 section(pf,"Mouvement")
-toggle(pf,"Fly","Fly",function(v) if not v then
-    if flyConn then flyConn:Disconnect() flyConn=nil end end end)
-slider(pf,"Fly Speed","FlySpeed",10,300)
+toggle(pf,"Fly","Fly",function(v) if not v and flyConn then flyConn:Disconnect() flyConn=nil end end)
+slider(pf,"Vitesse Vol","FlySpeed",10,300)
 toggle(pf,"Noclip","Noclip",function(v) if v then startNoclip() end end)
 toggle(pf,"Invisible","Invisible",function(v) setInvisible(v) end)
 
 -- SKIN
-local skf=addTab("Skin")
+local skf=addTab("Skin","🎨")
 section(skf,"Apparence")
 toggle(skf,"Rainbow Outfit","RainbowOutfit")
-slider(skf,"Rainbow Speed","RainbowSpeed",1,20)
-section(skf,"Wardrobe (serveur)")
-actionBtn(skf,"🔓 Unlock All Skins",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.UnlockAllSkins:FireServer() end)
+slider(skf,"Vitesse Rainbow","RainbowSpeed",1,20)
+section(skf,"Wardrobe")
+actionBtn(skf,"🔓  Unlock All Skins",C.card,function()
+    safe(function() REM.UnlockAllSkins:FireServer() end)
+    safe(function() rem{"Wardrobe","UnlockAll"}:FireServer() end)
 end)
-actionBtn(skf,"👕 Apply Wardrobe",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.WardrobeApply:FireServer() end)
+actionBtn(skf,"👕  Appliquer Wardrobe",C.card,function()
+    safe(function() REM.WardrobeApply:FireServer() end)
 end)
-actionBtn(skf,"💾 Save Wardrobe",Color3.fromRGB(40,20,55),function()
-    pcall(function() REM.WardrobeSave:FireServer() end)
+actionBtn(skf,"💾  Sauvegarder Wardrobe",C.card,function()
+    safe(function() REM.WardrobeSave:FireServer() end)
 end)
 
--- Active premier onglet
+-- Active premier onglet automatiquement
 do
     local first=true
-    for name,t in pairs(TABS) do
+    for _,t in pairs(TABS) do
         if first then
-            t.btn.BackgroundColor3=Color3.fromRGB(220,50,140)
-            t.btn.TextColor3=Color3.new(1,1,1)
+            t.btn.BackgroundColor3=C.accentDk t.btn.TextColor3=C.text
             t.frame.Visible=true first=false
         end
     end
 end
 
-warn("✅ SAUVAGERIE GUILD WARS CHEAT LOADED")
+warn("✅ PRADA LOADED · Guild Wars v3")
