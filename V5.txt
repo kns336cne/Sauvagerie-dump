@@ -17,7 +17,35 @@ local cam = Workspace.CurrentCamera
 -- ============================================================
 --  REMOTES
 -- ============================================================
-local function safe(f,...) return pcall(f,...) end
+local diagnostic = {entries = {}, last = {}}
+local refreshDiagnostic
+local function recordDiagnostic(context, message)
+    local value = string.sub(tostring(message), 1, 600)
+    local key = context .. ": " .. value
+    local now = os.clock()
+    -- Un même échec répété par frame ne doit pas saturer le journal.
+    if diagnostic.last[key] and now - diagnostic.last[key] < 5 then return end
+    if not diagnostic.last[key] and #diagnostic.entries >= 80 then
+        local removed = table.remove(diagnostic.entries, 1)
+        diagnostic.last[removed.key] = nil
+    end
+    diagnostic.last[key] = now
+    table.insert(diagnostic.entries, {key = key, text = os.date("!%H:%M:%S") .. " | " .. key})
+    if #diagnostic.entries > 80 then
+        local removed = table.remove(diagnostic.entries, 1)
+        diagnostic.last[removed.key] = nil
+    end
+    warn("[V5 diagnostic] " .. key)
+    if refreshDiagnostic then refreshDiagnostic() end
+end
+local function safe(f, ...)
+    local result = table.pack(pcall(f, ...))
+    if not result[1] then recordDiagnostic("Erreur locale", result[2]) end
+    return table.unpack(result, 1, result.n)
+end
+local function unavailable(name)
+    recordDiagnostic(name, "Indisponible : RemoteFunction, signature serveur non vérifiée. Aucune commande envoyée.")
+end
 local function rem(path)
     local cur = RS
     for _,s in ipairs(path) do
@@ -441,21 +469,10 @@ local function setKillAura(state)
     end)
 end
 
--- FIX: throttle 0.5s pour AutoFarm (anti-kick)
-local farmConn
-local farmTimer = 0
+-- L'inventaire confirme une RemoteFunction, sans contrat d'arguments.
 local function setAutoFarm(state)
-    if farmConn then farmConn:Disconnect() farmConn=nil end
-    if not state then return end
-    farmConn = RunService.Heartbeat:Connect(function(dt)
-        if not CFG.AutoFarm then farmConn:Disconnect() farmConn=nil return end
-        farmTimer = farmTimer + dt
-        if farmTimer < 0.5 then return end
-        farmTimer = 0
-        safe(function() REM.FarmInstance:FireServer() end)
-        safe(function() REM.AwardXP:FireServer(lp,999) end)
-        safe(function() REM.AwardCash:FireServer(lp,999) end)
-    end)
+    CFG.AutoFarm = false
+    if state then unavailable("FarmInstance") end
 end
 
 -- ============================================================
@@ -915,7 +932,7 @@ local function toggle(parent,label,key,onChange)
         local v = CFG[key]
         TweenService:Create(track,TweenInfo.new(0.1),{BackgroundColor3=v and C.on or C.off}):Play()
         TweenService:Create(knob,TweenInfo.new(0.1),{Position=v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8)}):Play()
-        if onChange then onChange(v) end
+        if onChange then safe(onChange, v) end
     end)
 end
 
@@ -964,7 +981,7 @@ local function slider(parent,label,key,mn,mx,onChange)
         fill.Size       = UDim2.new(t2,0,1,0)
         knob.Position   = UDim2.new(t2,-6,0.5,-6)
         lbl.Text        = label.."   "..tostring(val)
-        if onChange then onChange(val) end
+        if onChange then safe(onChange, val) end
     end
     track.Active = true
     local function begin(input) upd(input) end
@@ -1018,7 +1035,7 @@ local function actionBtn(parent,label,col,onClick)
     b.BorderSizePixel  = 0
     b.AutoButtonColor  = false
     Instance.new("UICorner",b).CornerRadius = UDim.new(0,7)
-    uiConnect(b.Activated, onClick)
+    uiConnect(b.Activated, function() safe(onClick) end)
     uiConnect(b.MouseEnter, function()
         TweenService:Create(b,TweenInfo.new(0.1),{BackgroundColor3=C.accent}):Play() end)
     uiConnect(b.MouseLeave, function()
@@ -1130,30 +1147,15 @@ end)
 -- FARM
 local ff = addTab("Farm","🌾")
 section(ff,"Auto Farm")
-toggle(ff,"Auto Farm","AutoFarm",function(v) setAutoFarm(v) end)
+actionBtn(ff,"Auto Farm — indisponible",C.off,function() setAutoFarm(true) end)
 section(ff,"Téléport Zones")
 local ZONES = {
     "SafeZoneSpawn","ZonesLocales","FarmZones",
     "RedZones","ZoneZombies","GUILD_Essayage"
 }
 for _,zname in ipairs(ZONES) do
-    actionBtn(ff,"📍  "..zname,C.card,function()
-        local z = Workspace:FindFirstChild(zname,true)
-        if z then
-            local root = getRoot(lp) if not root then return end
-            local pos  = z:IsA("BasePart") and z.Position
-                      or (z:FindFirstChildOfClass("BasePart") and z:FindFirstChildOfClass("BasePart").Position)
-            if pos then
-                root.CFrame = CFrame.new(pos+Vector3.new(0,5,0))
-                safe(function() REM.TeleportPlayer:FireServer(pos+Vector3.new(0,5,0)) end)
-            end
-        else
-            -- Zone pas trouvée : tp sur un spawn quelconque
-            local sp = Workspace:FindFirstChild("SpawnLocation",true)
-            if sp and getRoot(lp) then
-                getRoot(lp).CFrame = CFrame.new(sp.Position+Vector3.new(0,5,0))
-            end
-        end
+    actionBtn(ff, "📍  " .. zname .. " — indisponible", C.off, function()
+        unavailable("TeleportPlayer")
     end)
 end
 
@@ -1186,11 +1188,11 @@ actionBtn(skf,"🔓  Unlock All Skins",C.card,function()
     local ua = rem{"Wardrobe","UnlockAll"}
     if ua then safe(function() ua:FireServer() end) end
 end)
-actionBtn(skf,"👕  Appliquer Wardrobe",C.card,function()
-    safe(function() REM.WardrobeApply:FireServer() end)
+actionBtn(skf,"👕  Appliquer Wardrobe — indisponible",C.card,function()
+    unavailable("Wardrobe.Apply")
 end)
-actionBtn(skf,"💾  Sauvegarder Wardrobe",C.card,function()
-    safe(function() REM.WardrobeSave:FireServer() end)
+actionBtn(skf,"💾  Sauvegarder Wardrobe — indisponible",C.card,function()
+    unavailable("Wardrobe.Save")
 end)
 
 -- PARAMÈTRES
@@ -1325,6 +1327,56 @@ actionBtn(prf,"↺  Reset taille par défaut",C.card,function()
     main.Size=UDim2.new(0,WIN_W,0,showBody and WIN_H or HDR_H)
     syncShadow()
 end)
+
+-- Diagnostic local : présence et type ne prouvent pas une acceptation serveur.
+local diagFrame = addTab("Diagnostic", "⚙")
+section(diagFrame, "État des dépendances")
+local diagLabel = Instance.new("TextLabel", diagFrame)
+diagLabel.Size = UDim2.new(1, -8, 0, 0)
+diagLabel.AutomaticSize = Enum.AutomaticSize.Y
+diagLabel.BackgroundTransparency = 1
+diagLabel.TextColor3 = C.text
+diagLabel.TextSize = 12
+diagLabel.Font = Enum.Font.Code
+diagLabel.TextWrapped = true
+diagLabel.TextXAlignment = Enum.TextXAlignment.Left
+diagLabel.TextYAlignment = Enum.TextYAlignment.Top
+refreshDiagnostic = function()
+    local lines = {"État serveur et détection AC : inconnus.", ""}
+    local names = {"Hit", "DealDamage", "BatteHit", "BatteSwing", "Shoot", "Headshot", "SetHealth", "Heal", "RemoteGodmode", "KillPlayer", "SetWalkSpeed", "AddCash", "AwardXP", "AwardCash", "GiveWeapon", "GiveAllWeapons", "UnlockAllSkins", "TeleportPlayer", "Respawn", "ForceRespawn", "FarmInstance", "WardrobeApply", "WardrobeSave", "Pain", "Hurt", "RefillAmmo", "BreakArmor", "ResetCooldowns"}
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local object = REM[name]
+        table.insert(lines, name .. " : " .. (object and object.ClassName or "absent au démarrage"))
+    end
+    table.insert(lines, "")
+    table.insert(lines, "Quatre commandes désactivées : signatures serveur inconnues.")
+    table.insert(lines, "Erreurs locales récentes :")
+    if #diagnostic.entries == 0 then table.insert(lines, "Aucune erreur enregistrée.") end
+    for _, entry in ipairs(diagnostic.entries) do table.insert(lines, entry.text) end
+    diagLabel.Text = table.concat(lines, "\n")
+end
+uiConnect(game:GetService("LogService").MessageOut, function(message, kind)
+    if kind == Enum.MessageType.MessageError then
+        recordDiagnostic("Erreur console", message)
+    end
+end)
+actionBtn(diagFrame, "Actualiser", C.card, refreshDiagnostic)
+actionBtn(diagFrame, "Copier le diagnostic", C.card, function()
+    refreshDiagnostic()
+    if typeof(setclipboard) ~= "function" then
+        recordDiagnostic("Export", "Presse-papiers indisponible")
+        return
+    end
+    safe(setclipboard, diagLabel.Text)
+end)
+actionBtn(diagFrame, "Effacer les erreurs locales", C.card, function()
+    table.clear(diagnostic.entries)
+    table.clear(diagnostic.last)
+    refreshDiagnostic()
+end)
+refreshDiagnostic()
+uiConnect(sg.Destroying, function() refreshDiagnostic = nil end)
 
 -- ============================================================
 --  ACTIVATION DU PREMIER ONGLET (ordonné, garanti)
