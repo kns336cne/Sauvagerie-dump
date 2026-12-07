@@ -3,104 +3,86 @@
 --  Remotes: dump réel 2026-12-07
 -- ============================================================
 
-local Players    = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS        = game:GetService("UserInputService")
-local TweenService=game:GetService("TweenService")
-local Workspace  = game:GetService("Workspace")
-local CoreGui    = game:GetService("CoreGui")
-local RS         = game:GetService("ReplicatedStorage")
-local Http       = game:GetService("HttpService")
+local Players     = game:GetService("Players")
+local RunService  = game:GetService("RunService")
+local UIS         = game:GetService("UserInputService")
+local TweenService= game:GetService("TweenService")
+local Workspace   = game:GetService("Workspace")
+local CoreGui     = game:GetService("CoreGui")
+local RS          = game:GetService("ReplicatedStorage")
 
 local lp  = Players.LocalPlayer
 local cam = Workspace.CurrentCamera
 
 -- ============================================================
---  REMOTES (dump 2026-12-07 · PlaceId 85144937817055)
+--  REMOTES
 -- ============================================================
 local function safe(f,...) return pcall(f,...) end
 local function rem(path)
-    -- path ex: {"Remotes","Hit"} ou {"Events","DealDamage"}
-    local cur = RS
+    local cur=RS
     for _,s in ipairs(path) do
-        local nxt = cur:FindFirstChild(s)
+        local nxt=cur:FindFirstChild(s)
         if not nxt then return nil end
-        cur = nxt
+        cur=nxt
     end
     return cur
 end
 
-local REM = {
-    Hit           = rem{"Remotes","Hit"},
-    DealDamage    = rem{"Events","DealDamage"},
-    BatteHit      = rem{"Weapons","BatteHit"},
-    BatteSwing    = rem{"Weapons","BatteSwing"},
-    BatteAim      = rem{"Weapons","BatteAim"},
-    Shoot         = rem{"Weapons","Remotes","Shoot"},
-    Headshot      = rem{"Weapons","Remotes","Headshot"},
-    SetHealth     = rem{"Events","SetHealth"},
-    Heal          = rem{"Remotes","Heal"},
-    RemoteGodmode = rem{"Remotes","RemoteGodmode"},
-    KillPlayer    = rem{"Remotes","KillPlayer"},
-    SetWalkSpeed  = rem{"Remotes","SetWalkSpeed"},
-    AddCash       = rem{"Remotes","AddCash"},
-    AwardXP       = rem{"Events","AwardXP"},
-    AwardCash     = rem{"Events","AwardCash"},
-    GiveWeapon    = rem{"Events","GiveWeapon"},
-    GiveAllWeapons= rem{"Remotes","GiveAllWeapons"},
-    UnlockAllSkins= rem{"Remotes","UnlockAllSkins"},
-    TeleportPlayer= rem{"Remotes","TeleportPlayer"},
-    Respawn       = rem{"Remotes","Respawn"},
-    ForceRespawn  = rem{"Events","ForceRespawn"},
-    FarmInstance  = rem{"Remotes","FarmInstance"},
-    SetSkin       = rem{"Wardrobe","SetSkin"},
-    WardrobeApply = rem{"Wardrobe","Apply"},
-    WardrobeSave  = rem{"Wardrobe","Save"},
-    RedeemCode    = rem{"Remotes","RedeemCode"},
-    KillReward    = rem{"Remotes","KillReward"},
-    Pain          = rem{"Remotes","Pain"},
-    Hurt          = rem{"Remotes","Hurt"},
-    CarHit        = rem{"Remotes","CarHit"},
-    StandTirHit   = rem{"Remotes","StandTirHit"},
-    SpectateHit   = rem{"Remotes","SpectateHit"},
-    RefillAmmo    = rem{"Events","RefillAmmo"},
-    BreakArmor    = rem{"Events","BreakArmor"},
-    ResetCooldowns= rem{"Events","ResetCooldowns"},
-    KillConfirm   = rem{"Remotes","KillConfirm"},
+local REM={
+    Hit           =rem{"Remotes","Hit"},
+    DealDamage    =rem{"Events","DealDamage"},
+    BatteHit      =rem{"Weapons","BatteHit"},
+    BatteSwing    =rem{"Weapons","BatteSwing"},
+    Shoot         =rem{"Weapons","Remotes","Shoot"},
+    Headshot      =rem{"Weapons","Remotes","Headshot"},
+    SetHealth     =rem{"Events","SetHealth"},
+    Heal          =rem{"Remotes","Heal"},
+    RemoteGodmode =rem{"Remotes","RemoteGodmode"},
+    KillPlayer    =rem{"Remotes","KillPlayer"},
+    SetWalkSpeed  =rem{"Remotes","SetWalkSpeed"},
+    AddCash       =rem{"Remotes","AddCash"},
+    AwardXP       =rem{"Events","AwardXP"},
+    AwardCash     =rem{"Events","AwardCash"},
+    GiveWeapon    =rem{"Events","GiveWeapon"},
+    GiveAllWeapons=rem{"Remotes","GiveAllWeapons"},
+    UnlockAllSkins=rem{"Remotes","UnlockAllSkins"},
+    TeleportPlayer=rem{"Remotes","TeleportPlayer"},
+    Respawn       =rem{"Remotes","Respawn"},
+    ForceRespawn  =rem{"Events","ForceRespawn"},
+    FarmInstance  =rem{"Remotes","FarmInstance"},
+    WardrobeApply =rem{"Wardrobe","Apply"},
+    WardrobeSave  =rem{"Wardrobe","Save"},
+    Pain          =rem{"Remotes","Pain"},
+    Hurt          =rem{"Remotes","Hurt"},
+    RefillAmmo    =rem{"Events","RefillAmmo"},
+    BreakArmor    =rem{"Events","BreakArmor"},
+    ResetCooldowns=rem{"Events","ResetCooldowns"},
 }
 
 -- ============================================================
 --  CONFIG
 -- ============================================================
-local CFG = {
-    -- Visual
-    ESP=false, Box=false, Name=false, Tracer=false,
-    Skeleton=false, HealthBar=false, ESPDist=2500,
+local CFG={
+    ESP=false,Box=false,Name=false,Tracer=false,
+    Skeleton=false,HealthBar=false,ESPDist=2500,
     BoxColor=Color3.fromRGB(220,170,255),
     TracerColor=Color3.fromRGB(220,170,255),
     SkelColor=Color3.fromRGB(220,170,255),
     RainbowESP=false,
-    -- FOV
-    ShowFOV=true, FOVSize=130, FOVColor=Color3.fromRGB(220,170,255),
-    -- Aimbot
-    Aimbot=false, AimFOV=true, AimWall=false, AimTeam=true,
-    AimSmooth=85, AimDist=600, AimPart="Head",
-    -- Silent Aim
-    SilentAim=false, SilentDist=350, SilentPart="Head", SilentChance=100,
-    -- Magic Bullet
-    MagicBullet=false, MBDamage=9999, MBPart="Head",
-    -- Godmode / Heal
-    Godmode=false, AutoHeal=false, AutoHealHP=80,
-    -- Speed
-    SpeedHack=false, WalkSpeed=50,
-    -- Combat serveur
-    KillAura=false, KillAuraDist=20,
-    -- Player local
-    Fly=false, FlySpeed=60, Noclip=false, Invisible=false,
-    -- Farm
+    ShowFOV=true,FOVSize=130,FOVColor=Color3.fromRGB(220,170,255),
+    Aimbot=false,AimFOV=true,AimWall=false,AimTeam=true,
+    AimSmooth=85,AimDist=600,AimPart="Head",
+    SilentAim=false,SilentDist=350,SilentPart="Head",SilentChance=100,
+    MagicBullet=false,MBDamage=9999,MBPart="Head",
+    Godmode=false,AutoHeal=false,AutoHealHP=80,
+    SpeedHack=false,WalkSpeed=50,
+    KillAura=false,KillAuraDist=20,
+    Fly=false,FlySpeed=60,Noclip=false,Invisible=false,
     AutoFarm=false,
-    -- Skin
-    RainbowOutfit=false, RainbowSpeed=5,
+    RainbowOutfit=false,RainbowSpeed=5,
+    -- UI taille (géré dans Paramètres)
+    WinW=520,WinH=400,
+    UIScale=1.0,
 }
 
 -- ============================================================
@@ -202,16 +184,13 @@ local function removeESP(p)
 end
 
 local fovCircle=draw("Circle",{
-    Visible=CFG.ShowFOV, Color=CFG.FOVColor,
-    Thickness=1.5, Filled=false, NumSides=64, Radius=CFG.FOVSize,
+    Visible=CFG.ShowFOV,Color=CFG.FOVColor,
+    Thickness=1.5,Filled=false,NumSides=64,Radius=CFG.FOVSize,
 })
 
 local hue=0
 local function rainbow() return Color3.fromHSV(hue,1,1) end
 
--- ============================================================
---  ESP UPDATE
--- ============================================================
 local function updateESP()
     local vp=cam.ViewportSize
     fovCircle.Visible=CFG.ShowFOV
@@ -245,11 +224,16 @@ local function updateESP()
         d.tracer.Visible=CFG.Tracer d.tracer.Color=CFG.RainbowESP and rainbow() or CFG.TracerColor
         d.tracer.From=Vector2.new(vp.X/2,vp.Y) d.tracer.To=btSp
         local hum=getHum(p)
-        local hp=hum and hum.Health or 0 local mhp=hum and hum.MaxHealth or 100
+        local hp=hum and hum.Health or 0
+        local mhp=hum and hum.MaxHealth or 100
         local pct=math.clamp(hp/mhp,0,1)
-        d.hpBg.Visible=CFG.HealthBar d.hpBg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y) d.hpBg.Size=Vector2.new(4,h)
-        d.hpFg.Visible=CFG.HealthBar d.hpFg.Color=Color3.fromRGB((1-pct)*255,pct*255,50)
-        d.hpFg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y+h*(1-pct)) d.hpFg.Size=Vector2.new(4,h*pct)
+        d.hpBg.Visible=CFG.HealthBar
+        d.hpBg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y)
+        d.hpBg.Size=Vector2.new(4,h)
+        d.hpFg.Visible=CFG.HealthBar
+        d.hpFg.Color=Color3.fromRGB((1-pct)*255,pct*255,50)
+        d.hpFg.Position=Vector2.new(topSp.X-w/2-6,topSp.Y+h*(1-pct))
+        d.hpFg.Size=Vector2.new(4,h*pct)
         for i,pair in ipairs(BONES) do
             local b1=c:FindFirstChild(pair[1]) local b2=c:FindFirstChild(pair[2])
             local ln=d.bones[i]
@@ -276,9 +260,9 @@ local function runAimbot()
 end
 
 -- ============================================================
---  SILENT AIM + MAGIC BULLET HOOK
+--  SILENT AIM + MAGIC BULLET
 -- ============================================================
-local function hookSilentAndMB()
+local function hookAll()
     local mt=getrawmetatable(game)
     if not mt then return end
     local old
@@ -289,23 +273,18 @@ local function hookSilentAndMB()
             local method=getnamecallmethod()
             if method=="FireServer" then
                 local args={...}
-
-                -- Magic Bullet : intercepte FireServer sur remotes tir
                 if CFG.MagicBullet then
                     local t=closestTarget(true,CFG.AimDist,false,CFG.AimTeam)
                     if t then
-                        -- Fire DealDamage direct avec dmg configuré
                         local c=getChar(t)
                         if c then
                             local part=c:FindFirstChild(CFG.MBPart) or c:FindFirstChild("HumanoidRootPart")
                             if part then
-                                -- Redirige les Vector3/CFrame/BasePart vers la cible
                                 for i,v in ipairs(args) do
                                     if typeof(v)=="Vector3" then args[i]=part.Position
                                     elseif typeof(v)=="CFrame" then args[i]=CFrame.new(part.Position)
                                     elseif typeof(v)=="Instance" and v:IsA("BasePart") then args[i]=part end
                                 end
-                                -- Injecte aussi DealDamage en parallèle
                                 if REM.DealDamage then
                                     task.spawn(function()
                                         safe(function() REM.DealDamage:FireServer(c,CFG.MBDamage,CFG.MBPart) end)
@@ -315,8 +294,6 @@ local function hookSilentAndMB()
                         end
                     end
                 end
-
-                -- Silent Aim classique
                 if CFG.SilentAim then
                     local t2=closestTarget(true,CFG.SilentDist,true,CFG.AimTeam)
                     if t2 and math.random(1,100)<=CFG.SilentChance then
@@ -333,7 +310,6 @@ local function hookSilentAndMB()
                         end
                     end
                 end
-
                 return old(self,table.unpack(args))
             end
             return old(self,...)
@@ -341,7 +317,7 @@ local function hookSilentAndMB()
         setreadonly(mt,true)
     end)
 end
-hookSilentAndMB()
+hookAll()
 
 -- ============================================================
 --  HACKS SERVEUR
@@ -397,6 +373,8 @@ local function setKillAura(state)
             if pr and (pr.Position-root.Position).Magnitude<=CFG.KillAuraDist then
                 safe(function() REM.DealDamage:FireServer(p.Character,100,"Head") end)
                 safe(function() REM.Hit:FireServer(p.Character,100) end)
+                safe(function() REM.Pain:FireServer(p.Character,100) end)
+                safe(function() REM.Hurt:FireServer(p.Character,100) end)
             end
         end
     end)
@@ -497,7 +475,7 @@ end)
 Players.PlayerRemoving:Connect(removeESP)
 
 -- ============================================================
---  GUI — PRADA UI
+--  GUI — PRADA
 -- ============================================================
 if CoreGui:FindFirstChild("PradaMenu") then CoreGui:FindFirstChild("PradaMenu"):Destroy() end
 
@@ -506,111 +484,116 @@ sg.Name="PradaMenu" sg.ResetOnSpawn=false sg.IgnoreGuiInset=true
 sg.DisplayOrder=100 sg.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 
 -- Palette
-local C = {
-    bg       = Color3.fromRGB(8,8,12),
-    panel    = Color3.fromRGB(14,14,20),
-    card     = Color3.fromRGB(20,20,30),
-    border   = Color3.fromRGB(80,60,120),
-    accent   = Color3.fromRGB(160,120,255),
-    accentDk = Color3.fromRGB(90,60,160),
-    text     = Color3.fromRGB(230,225,255),
-    sub      = Color3.fromRGB(130,120,160),
-    hdr      = Color3.fromRGB(18,10,30),
-    on       = Color3.fromRGB(140,100,255),
-    off      = Color3.fromRGB(40,35,55),
-    sec      = Color3.fromRGB(100,70,180),
-    danger   = Color3.fromRGB(180,50,80),
-    gold     = Color3.fromRGB(220,185,100),
+local C={
+    bg      =Color3.fromRGB(8,8,13),
+    panel   =Color3.fromRGB(13,13,20),
+    card    =Color3.fromRGB(20,18,30),
+    border  =Color3.fromRGB(70,55,110),
+    accent  =Color3.fromRGB(150,110,255),
+    accentDk=Color3.fromRGB(80,55,150),
+    text    =Color3.fromRGB(225,220,255),
+    sub     =Color3.fromRGB(120,110,155),
+    hdr     =Color3.fromRGB(14,10,24),
+    on      =Color3.fromRGB(130,90,255),
+    off     =Color3.fromRGB(38,33,55),
+    sec     =Color3.fromRGB(85,60,160),
+    danger  =Color3.fromRGB(170,45,75),
+    gold    =Color3.fromRGB(210,180,100),
 }
 
-local WIN_W,WIN_H=760,500
+-- Taille initiale
+local WIN_W=CFG.WinW
+local WIN_H=CFG.WinH
+local SIDEBAR_W=118
+local HDR_H=44
 
+-- ── ROOT FRAME ───────────────────────────────────────────────
 local main=Instance.new("Frame",sg)
 main.Size=UDim2.new(0,WIN_W,0,WIN_H)
 main.Position=UDim2.new(0.5,-WIN_W/2,0.5,-WIN_H/2)
 main.BackgroundColor3=C.bg main.BorderSizePixel=0 main.Active=true
-local mc=Instance.new("UICorner",main) mc.CornerRadius=UDim.new(0,14)
-local ms=Instance.new("UIStroke",main) ms.Color=C.border ms.Thickness=1.5
+Instance.new("UICorner",main).CornerRadius=UDim.new(0,12)
+local mainStroke=Instance.new("UIStroke",main)
+mainStroke.Color=C.border mainStroke.Thickness=1.2
 
--- Shadow frame (cosmétique)
+-- UIScale pour zoom global
+local uiScale=Instance.new("UIScale",main)
+uiScale.Scale=CFG.UIScale
+
+-- Shadow
 local shadow=Instance.new("Frame",sg)
-shadow.Size=UDim2.new(0,WIN_W+16,0,WIN_H+16)
-shadow.Position=UDim2.new(0.5,-(WIN_W+16)/2,0.5,-(WIN_H+16)/2+6)
-shadow.BackgroundColor3=Color3.new(0,0,0) shadow.BackgroundTransparency=0.6
+shadow.Size=UDim2.new(0,WIN_W+14,0,WIN_H+14)
+shadow.Position=UDim2.new(0.5,-(WIN_W+14)/2,0.5,-(WIN_H+14)/2+5)
+shadow.BackgroundColor3=Color3.new(0,0,0)
+shadow.BackgroundTransparency=0.65
 shadow.BorderSizePixel=0 shadow.ZIndex=main.ZIndex-1
-Instance.new("UICorner",shadow).CornerRadius=UDim.new(0,18)
+Instance.new("UICorner",shadow).CornerRadius=UDim.new(0,16)
+
+local function syncShadow()
+    local sc=uiScale.Scale
+    local sw=WIN_W*sc+14 local sh=WIN_H*sc+14
+    shadow.Size=UDim2.new(0,sw,0,sh)
+    shadow.Position=UDim2.new(
+        main.Position.X.Scale,main.Position.X.Offset-(14/2),
+        main.Position.Y.Scale,main.Position.Y.Offset-(14/2)+5
+    )
+end
 
 -- ── HEADER ───────────────────────────────────────────────────
 local hdr=Instance.new("Frame",main)
-hdr.Size=UDim2.new(1,0,0,52) hdr.BackgroundColor3=C.hdr hdr.BorderSizePixel=0
-Instance.new("UICorner",hdr).CornerRadius=UDim.new(0,14)
--- correctif coin bas du header
+hdr.Size=UDim2.new(1,0,0,HDR_H)
+hdr.BackgroundColor3=C.hdr hdr.BorderSizePixel=0
+Instance.new("UICorner",hdr).CornerRadius=UDim.new(0,12)
 local hfix=Instance.new("Frame",hdr)
-hfix.Size=UDim2.new(1,0,0,14) hfix.Position=UDim2.new(0,0,1,-14)
+hfix.Size=UDim2.new(1,0,0,12) hfix.Position=UDim2.new(0,0,1,-12)
 hfix.BackgroundColor3=C.hdr hfix.BorderSizePixel=0
--- Ligne séparatrice sous header
 local sep=Instance.new("Frame",hdr)
-sep.Size=UDim2.new(1,-24,0,1) sep.Position=UDim2.new(0,12,1,-1)
+sep.Size=UDim2.new(1,-20,0,1) sep.Position=UDim2.new(0,10,1,-1)
 sep.BackgroundColor3=C.border sep.BorderSizePixel=0
 
--- Logo image (ton P rouge)
--- Encode ton image en base64 et colle-la ici, ou charge depuis rbxassetid si tu l'uploades
--- Pour l'instant on utilise une Image label avec Content vide remplaçable
-local logoImg=Instance.new("ImageLabel",hdr)
-logoImg.Size=UDim2.new(0,32,0,32) logoImg.Position=UDim2.new(0,10,0.5,-16)
-logoImg.BackgroundTransparency=1
--- ⬇ Remplace par rbxassetid://TON_ID après upload du logo
-logoImg.Image="rbxassetid://0"
-logoImg.ImageTransparency=1  -- invisible jusqu'à upload
-
--- Fallback texte logo
+-- Logo texte
 local logoTxt=Instance.new("TextLabel",hdr)
-logoTxt.Size=UDim2.new(0,32,0,32) logoTxt.Position=UDim2.new(0,10,0.5,-16)
+logoTxt.Size=UDim2.new(0,28,0,28) logoTxt.Position=UDim2.new(0,8,0.5,-14)
 logoTxt.BackgroundTransparency=1 logoTxt.Text="𝐏"
-logoTxt.TextColor3=C.accent logoTxt.Font=Enum.Font.GothamBold logoTxt.TextSize=28
+logoTxt.TextColor3=C.accent logoTxt.Font=Enum.Font.GothamBold logoTxt.TextSize=24
 logoTxt.TextXAlignment=Enum.TextXAlignment.Center
 
 local htitle=Instance.new("TextLabel",hdr)
-htitle.Size=UDim2.new(0,180,1,0) htitle.Position=UDim2.new(0,50,0,0)
+htitle.Size=UDim2.new(0,160,1,0) htitle.Position=UDim2.new(0,42,0,0)
 htitle.BackgroundTransparency=1 htitle.Text="PRADA"
-htitle.TextColor3=C.text htitle.Font=Enum.Font.GothamBold htitle.TextSize=20
+htitle.TextColor3=C.text htitle.Font=Enum.Font.GothamBold htitle.TextSize=17
 htitle.TextXAlignment=Enum.TextXAlignment.Left
-htitle.TextTransparency=0
 
--- Sous-titre version
 local hvers=Instance.new("TextLabel",hdr)
-hvers.Size=UDim2.new(0,120,0,16) hvers.Position=UDim2.new(0,50,1,-20)
+hvers.Size=UDim2.new(0,120,0,14) hvers.Position=UDim2.new(0,42,1,-17)
 hvers.BackgroundTransparency=1 hvers.Text="v3 · Guild Wars"
-hvers.TextColor3=C.sub hvers.Font=Enum.Font.Gotham hvers.TextSize=10
+hvers.TextColor3=C.sub hvers.Font=Enum.Font.Gotham hvers.TextSize=9
 hvers.TextXAlignment=Enum.TextXAlignment.Left
 
--- Player tag
 local hplayer=Instance.new("TextLabel",hdr)
-hplayer.Size=UDim2.new(0,220,1,0) hplayer.Position=UDim2.new(1,-274,0,0)
+hplayer.Size=UDim2.new(0,180,1,0) hplayer.Position=UDim2.new(1,-230,0,0)
 hplayer.BackgroundTransparency=1 hplayer.Text="◈  "..lp.Name
-hplayer.TextColor3=C.sub hplayer.Font=Enum.Font.GothamBold hplayer.TextSize=12
+hplayer.TextColor3=C.sub hplayer.Font=Enum.Font.GothamBold hplayer.TextSize=11
 hplayer.TextXAlignment=Enum.TextXAlignment.Right
 
--- Bouton fermer ×
+-- Bouton ×
 local closeBtn=Instance.new("TextButton",hdr)
-closeBtn.Size=UDim2.new(0,30,0,30) closeBtn.Position=UDim2.new(1,-38,0.5,-15)
+closeBtn.Size=UDim2.new(0,26,0,26) closeBtn.Position=UDim2.new(1,-32,0.5,-13)
 closeBtn.BackgroundColor3=C.danger closeBtn.Text="×"
 closeBtn.TextColor3=Color3.new(1,1,1) closeBtn.Font=Enum.Font.GothamBold
-closeBtn.TextSize=18 closeBtn.BorderSizePixel=0 closeBtn.AutoButtonColor=false
-Instance.new("UICorner",closeBtn).CornerRadius=UDim.new(0,8)
-closeBtn.MouseButton1Click:Connect(function()
-    sg:Destroy()
-end)
+closeBtn.TextSize=16 closeBtn.BorderSizePixel=0 closeBtn.AutoButtonColor=false
+Instance.new("UICorner",closeBtn).CornerRadius=UDim.new(0,7)
+closeBtn.MouseButton1Click:Connect(function() sg:Destroy() end)
 
--- Bouton minimiser −/+
+-- Bouton −/+
 local showBody=true
-local body  -- défini plus bas
+local body
 local minBtn=Instance.new("TextButton",hdr)
-minBtn.Size=UDim2.new(0,30,0,30) minBtn.Position=UDim2.new(1,-74,0.5,-15)
+minBtn.Size=UDim2.new(0,26,0,26) minBtn.Position=UDim2.new(1,-62,0.5,-13)
 minBtn.BackgroundColor3=C.accentDk minBtn.Text="−"
 minBtn.TextColor3=Color3.new(1,1,1) minBtn.Font=Enum.Font.GothamBold
-minBtn.TextSize=18 minBtn.BorderSizePixel=0 minBtn.AutoButtonColor=false
-Instance.new("UICorner",minBtn).CornerRadius=UDim.new(0,8)
+minBtn.TextSize=16 minBtn.BorderSizePixel=0 minBtn.AutoButtonColor=false
+Instance.new("UICorner",minBtn).CornerRadius=UDim.new(0,7)
 
 -- Drag
 local dr,ds,dp=false,Vector3.new(),UDim2.new()
@@ -621,10 +604,7 @@ UIS.InputChanged:Connect(function(i)
     if dr then
         local d=i.Position-ds
         main.Position=UDim2.new(dp.X.Scale,dp.X.Offset+d.X,dp.Y.Scale,dp.Y.Offset+d.Y)
-        shadow.Position=UDim2.new(
-            main.Position.X.Scale,main.Position.X.Offset-8,
-            main.Position.Y.Scale,main.Position.Y.Offset-2
-        )
+        syncShadow()
     end end)
 UIS.InputEnded:Connect(function(i)
     if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
@@ -632,59 +612,60 @@ UIS.InputEnded:Connect(function(i)
 
 -- ── BODY ─────────────────────────────────────────────────────
 body=Instance.new("Frame",main)
-body.Size=UDim2.new(1,0,1,-52) body.Position=UDim2.new(0,0,0,52)
+body.Size=UDim2.new(1,0,1,-HDR_H) body.Position=UDim2.new(0,0,0,HDR_H)
 body.BackgroundTransparency=1
 
 local function setBodyVisible(v)
     showBody=v body.Visible=v
     minBtn.Text=v and "−" or "+"
-    main.Size=v and UDim2.new(0,WIN_W,0,WIN_H) or UDim2.new(0,WIN_W,0,52)
-    shadow.Size=v and UDim2.new(0,WIN_W+16,0,WIN_H+16) or UDim2.new(0,WIN_W+16,0,68)
+    main.Size=v and UDim2.new(0,WIN_W,0,WIN_H) or UDim2.new(0,WIN_W,0,HDR_H)
+    syncShadow()
 end
 minBtn.MouseButton1Click:Connect(function() setBodyVisible(not showBody) end)
 
--- Toggle clavier RightShift
 UIS.InputBegan:Connect(function(i,proc)
     if proc then return end
-    if i.KeyCode==Enum.KeyCode.RightShift then
-        if sg and sg.Parent then
-            setBodyVisible(not showBody)
-        end
-    end
+    if i.KeyCode==Enum.KeyCode.RightShift then setBodyVisible(not showBody) end
 end)
 
 -- ── SIDEBAR ──────────────────────────────────────────────────
 local sidebar=Instance.new("Frame",body)
-sidebar.Size=UDim2.new(0,160,1,0) sidebar.BackgroundColor3=C.panel sidebar.BorderSizePixel=0
+sidebar.Size=UDim2.new(0,SIDEBAR_W,1,0)
+sidebar.BackgroundColor3=C.panel sidebar.BorderSizePixel=0
 Instance.new("UICorner",sidebar).CornerRadius=UDim.new(0,10)
 local slist=Instance.new("UIListLayout",sidebar)
-slist.FillDirection=Enum.FillDirection.Vertical slist.Padding=UDim.new(0,4)
+slist.FillDirection=Enum.FillDirection.Vertical slist.Padding=UDim.new(0,3)
 slist.HorizontalAlignment=Enum.HorizontalAlignment.Center
 local spad=Instance.new("UIPadding",sidebar)
-spad.PaddingTop=UDim.new(0,10) spad.PaddingBottom=UDim.new(0,8)
+spad.PaddingTop=UDim.new(0,8) spad.PaddingBottom=UDim.new(0,6)
 
 -- ── CONTENT ──────────────────────────────────────────────────
 local content=Instance.new("ScrollingFrame",body)
-content.Size=UDim2.new(1,-168,1,-8) content.Position=UDim2.new(0,164,0,4)
+content.Size=UDim2.new(1,-SIDEBAR_W-6,1,-6)
+content.Position=UDim2.new(0,SIDEBAR_W+4,0,3)
 content.BackgroundTransparency=1 content.BorderSizePixel=0
-content.ScrollBarThickness=3 content.ScrollBarImageColor3=C.accent
-content.CanvasSize=UDim2.new(0,0,0,0) content.AutomaticCanvasSize=Enum.AutomaticSize.Y
+content.ScrollBarThickness=3
+content.ScrollBarImageColor3=C.accent
+content.CanvasSize=UDim2.new(0,0,0,0)
+content.AutomaticCanvasSize=Enum.AutomaticSize.Y
 local clist=Instance.new("UIListLayout",content)
-clist.FillDirection=Enum.FillDirection.Vertical clist.Padding=UDim.new(0,5)
+clist.FillDirection=Enum.FillDirection.Vertical clist.Padding=UDim.new(0,4)
 local cpad=Instance.new("UIPadding",content)
-cpad.PaddingLeft=UDim.new(0,8) cpad.PaddingTop=UDim.new(0,8) cpad.PaddingRight=UDim.new(0,8)
+cpad.PaddingLeft=UDim.new(0,6) cpad.PaddingTop=UDim.new(0,6) cpad.PaddingRight=UDim.new(0,6)
 
--- ── COMPOSANTS UI ────────────────────────────────────────────
+-- ============================================================
+--  UI COMPONENTS
+-- ============================================================
 local TABS={} local activeTab=nil
 
 local function tabBtn(name,icon)
     local b=Instance.new("TextButton",sidebar)
-    b.Size=UDim2.new(0,148,0,38)
+    b.Size=UDim2.new(0,SIDEBAR_W-8,0,34)
     b.BackgroundColor3=C.card
     b.TextColor3=C.sub b.Font=Enum.Font.GothamBold
-    b.TextSize=12 b.Text=(icon and icon.." " or "")..name
+    b.TextSize=11 b.Text=(icon or "").." "..name
     b.BorderSizePixel=0 b.AutoButtonColor=false
-    Instance.new("UICorner",b).CornerRadius=UDim.new(0,8)
+    Instance.new("UICorner",b).CornerRadius=UDim.new(0,7)
     return b
 end
 
@@ -694,14 +675,14 @@ local function addTab(name,icon)
     frame.Size=UDim2.new(1,0,0,0) frame.AutomaticSize=Enum.AutomaticSize.Y
     frame.BackgroundTransparency=1 frame.Visible=false
     local fl=Instance.new("UIListLayout",frame)
-    fl.FillDirection=Enum.FillDirection.Vertical fl.Padding=UDim.new(0,5)
+    fl.FillDirection=Enum.FillDirection.Vertical fl.Padding=UDim.new(0,4)
     TABS[name]={btn=btn,frame=frame}
     btn.MouseButton1Click:Connect(function()
         for _,t in pairs(TABS) do
-            TweenService:Create(t.btn,TweenInfo.new(0.12),{BackgroundColor3=C.card,TextColor3=C.sub}):Play()
+            TweenService:Create(t.btn,TweenInfo.new(0.1),{BackgroundColor3=C.card,TextColor3=C.sub}):Play()
             t.frame.Visible=false
         end
-        TweenService:Create(btn,TweenInfo.new(0.12),{BackgroundColor3=C.accentDk,TextColor3=C.text}):Play()
+        TweenService:Create(btn,TweenInfo.new(0.1),{BackgroundColor3=C.accentDk,TextColor3=C.text}):Play()
         frame.Visible=true activeTab=name
     end)
     return frame
@@ -709,28 +690,28 @@ end
 
 local function section(parent,label)
     local f=Instance.new("TextLabel",parent)
-    f.Size=UDim2.new(1,0,0,22) f.BackgroundColor3=C.sec
+    f.Size=UDim2.new(1,0,0,20) f.BackgroundColor3=C.sec
     f.BorderSizePixel=0 f.Text="  ▸  "..string.upper(label)
     f.TextColor3=Color3.new(1,1,1) f.Font=Enum.Font.GothamBold
     f.TextSize=10 f.TextXAlignment=Enum.TextXAlignment.Left
-    Instance.new("UICorner",f).CornerRadius=UDim.new(0,6)
+    Instance.new("UICorner",f).CornerRadius=UDim.new(0,5)
 end
 
 local function toggle(parent,label,key,onChange)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,38) row.BackgroundColor3=C.card row.BorderSizePixel=0
-    Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
+    row.Size=UDim2.new(1,0,0,34) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-74,1,0) lbl.Position=UDim2.new(0,12,0,0)
+    lbl.Size=UDim2.new(1,-68,1,0) lbl.Position=UDim2.new(0,10,0,0)
     lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=C.text
-    lbl.Font=Enum.Font.Gotham lbl.TextSize=12 lbl.TextXAlignment=Enum.TextXAlignment.Left
-    -- Switch pill
+    lbl.Font=Enum.Font.Gotham lbl.TextSize=11 lbl.TextXAlignment=Enum.TextXAlignment.Left
     local track=Instance.new("Frame",row)
-    track.Size=UDim2.new(0,52,0,24) track.Position=UDim2.new(1,-62,0.5,-12)
+    track.Size=UDim2.new(0,46,0,22) track.Position=UDim2.new(1,-54,0.5,-11)
     track.BackgroundColor3=CFG[key] and C.on or C.off track.BorderSizePixel=0
     Instance.new("UICorner",track).CornerRadius=UDim.new(0,20)
     local knob=Instance.new("Frame",track)
-    knob.Size=UDim2.new(0,18,0,18) knob.Position=CFG[key] and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)
+    knob.Size=UDim2.new(0,16,0,16)
+    knob.Position=CFG[key] and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8)
     knob.BackgroundColor3=Color3.new(1,1,1) knob.BorderSizePixel=0
     Instance.new("UICorner",knob).CornerRadius=UDim.new(0,10)
     local btn=Instance.new("TextButton",row)
@@ -738,24 +719,24 @@ local function toggle(parent,label,key,onChange)
     btn.MouseButton1Click:Connect(function()
         CFG[key]=not CFG[key]
         local v=CFG[key]
-        TweenService:Create(track,TweenInfo.new(0.12),{BackgroundColor3=v and C.on or C.off}):Play()
-        TweenService:Create(knob,TweenInfo.new(0.12),{Position=v and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)}):Play()
+        TweenService:Create(track,TweenInfo.new(0.1),{BackgroundColor3=v and C.on or C.off}):Play()
+        TweenService:Create(knob,TweenInfo.new(0.1),{Position=v and UDim2.new(1,-18,0.5,-8) or UDim2.new(0,2,0.5,-8)}):Play()
         if onChange then onChange(v) end
     end)
 end
 
 local function slider(parent,label,key,mn,mx,onChange)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,52) row.BackgroundColor3=C.card row.BorderSizePixel=0
-    Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
+    row.Size=UDim2.new(1,0,0,48) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-10,0,20) lbl.Position=UDim2.new(0,12,0,5)
+    lbl.Size=UDim2.new(1,-10,0,18) lbl.Position=UDim2.new(0,10,0,4)
     lbl.BackgroundTransparency=1
     lbl.Text=label.."   "..tostring(CFG[key])
-    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=12
+    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=11
     lbl.TextXAlignment=Enum.TextXAlignment.Left
     local track=Instance.new("Frame",row)
-    track.Size=UDim2.new(1,-24,0,5) track.Position=UDim2.new(0,12,0,32)
+    track.Size=UDim2.new(1,-20,0,5) track.Position=UDim2.new(0,10,0,30)
     track.BackgroundColor3=C.off track.BorderSizePixel=0
     Instance.new("UICorner",track).CornerRadius=UDim.new(0,4)
     local pct=math.clamp((CFG[key]-mn)/(mx-mn),0,1)
@@ -763,7 +744,7 @@ local function slider(parent,label,key,mn,mx,onChange)
     fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=C.accent fill.BorderSizePixel=0
     Instance.new("UICorner",fill).CornerRadius=UDim.new(0,4)
     local knob=Instance.new("TextButton",track)
-    knob.Size=UDim2.new(0,14,0,14) knob.Position=UDim2.new(pct,-7,0.5,-7)
+    knob.Size=UDim2.new(0,13,0,13) knob.Position=UDim2.new(pct,-6,0.5,-6)
     knob.BackgroundColor3=Color3.new(1,1,1) knob.Text="" knob.BorderSizePixel=0 knob.AutoButtonColor=false
     Instance.new("UICorner",knob).CornerRadius=UDim.new(0,8)
     local sliding=false
@@ -772,7 +753,7 @@ local function slider(parent,label,key,mn,mx,onChange)
         local t2=math.clamp((inp.Position.X-ax)/aw,0,1)
         local val=math.round(mn+(mx-mn)*t2)
         CFG[key]=val fill.Size=UDim2.new(t2,0,1,0)
-        knob.Position=UDim2.new(t2,-7,0.5,-7)
+        knob.Position=UDim2.new(t2,-6,0.5,-6)
         lbl.Text=label.."   "..tostring(val)
         if onChange then onChange(val) end
     end
@@ -790,35 +771,35 @@ end
 
 local function selector(parent,label,key,opts)
     local row=Instance.new("Frame",parent)
-    row.Size=UDim2.new(1,0,0,38) row.BackgroundColor3=C.card row.BorderSizePixel=0
-    Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
+    row.Size=UDim2.new(1,0,0,34) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
     local lbl=Instance.new("TextLabel",row)
-    lbl.Size=UDim2.new(1,-110,1,0) lbl.Position=UDim2.new(0,12,0,0)
+    lbl.Size=UDim2.new(1,-106,1,0) lbl.Position=UDim2.new(0,10,0,0)
     lbl.BackgroundTransparency=1 lbl.Text=label lbl.TextColor3=C.text
-    lbl.Font=Enum.Font.Gotham lbl.TextSize=12 lbl.TextXAlignment=Enum.TextXAlignment.Left
+    lbl.Font=Enum.Font.Gotham lbl.TextSize=11 lbl.TextXAlignment=Enum.TextXAlignment.Left
     local idx=1
     for i,v in ipairs(opts) do if v==CFG[key] then idx=i end end
     local pill=Instance.new("TextButton",row)
-    pill.Size=UDim2.new(0,90,0,26) pill.Position=UDim2.new(1,-98,0.5,-13)
+    pill.Size=UDim2.new(0,86,0,24) pill.Position=UDim2.new(1,-92,0.5,-12)
     pill.Text=opts[idx] pill.TextColor3=Color3.new(1,1,1) pill.Font=Enum.Font.GothamBold
-    pill.TextSize=11 pill.BorderSizePixel=0 pill.AutoButtonColor=false
+    pill.TextSize=10 pill.BorderSizePixel=0 pill.AutoButtonColor=false
     pill.BackgroundColor3=C.accentDk
-    Instance.new("UICorner",pill).CornerRadius=UDim.new(0,8)
+    Instance.new("UICorner",pill).CornerRadius=UDim.new(0,7)
     pill.MouseButton1Click:Connect(function()
         idx=(idx%#opts)+1 CFG[key]=opts[idx] pill.Text=opts[idx] end)
 end
 
 local function actionBtn(parent,label,col,onClick)
     local b=Instance.new("TextButton",parent)
-    b.Size=UDim2.new(1,0,0,38) b.BackgroundColor3=col or C.card
-    b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.GothamBold b.TextSize=13
+    b.Size=UDim2.new(1,0,0,34) b.BackgroundColor3=col or C.card
+    b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.GothamBold b.TextSize=12
     b.Text=label b.BorderSizePixel=0 b.AutoButtonColor=false
-    Instance.new("UICorner",b).CornerRadius=UDim.new(0,8)
+    Instance.new("UICorner",b).CornerRadius=UDim.new(0,7)
     b.MouseButton1Click:Connect(onClick)
     b.MouseEnter:Connect(function()
-        TweenService:Create(b,TweenInfo.new(0.12),{BackgroundColor3=C.accent}):Play() end)
+        TweenService:Create(b,TweenInfo.new(0.1),{BackgroundColor3=C.accent}):Play() end)
     b.MouseLeave:Connect(function()
-        TweenService:Create(b,TweenInfo.new(0.12),{BackgroundColor3=col or C.card}):Play() end)
+        TweenService:Create(b,TweenInfo.new(0.1),{BackgroundColor3=col or C.card}):Play() end)
 end
 
 -- ============================================================
@@ -857,8 +838,6 @@ slider(cf,"Chance Hit %","SilentChance",1,100)
 selector(cf,"Partie Silent","SilentPart",{"Head","UpperTorso","HumanoidRootPart"})
 section(cf,"Magic Bullet")
 toggle(cf,"Magic Bullet","MagicBullet")
--- Magic Bullet : hook __namecall redirige TOUS les FireServer tir vers la cible + DealDamage injecté
--- Damage injecté via REM.DealDamage · part configurable
 slider(cf,"MB Damage","MBDamage",100,99999)
 selector(cf,"MB Partie","MBPart",{"Head","UpperTorso","HumanoidRootPart"})
 
@@ -875,7 +854,7 @@ slider(sf,"Walk Speed","WalkSpeed",16,500,function(v)
 section(sf,"Combat")
 toggle(sf,"Kill Aura","KillAura",function(v) setKillAura(v) end)
 slider(sf,"Rayon Aura","KillAuraDist",5,100)
-section(sf,"Actions Rapides")
+section(sf,"Actions")
 actionBtn(sf,"💰  AddCash 99999",C.card,function()
     safe(function() REM.AddCash:FireServer(99999) end)
     safe(function() REM.AwardCash:FireServer(lp,99999) end)
@@ -885,7 +864,6 @@ actionBtn(sf,"⭐  AwardXP 99999",C.card,function()
 end)
 actionBtn(sf,"🔫  Toutes les Armes",C.card,function()
     safe(function() REM.GiveAllWeapons:FireServer() end)
-    safe(function() REM.GiveWeapon:FireServer("all") end)
 end)
 actionBtn(sf,"💊  Refill Munitions",C.card,function()
     safe(function() REM.RefillAmmo:FireServer() end)
@@ -907,7 +885,7 @@ actionBtn(sf,"🔄  Respawn",C.card,function()
     safe(function() REM.Respawn:FireServer() end)
     safe(function() REM.ForceRespawn:FireServer() end)
 end)
-actionBtn(sf,"🔰  Break Armor",C.card,function()
+actionBtn(sf,"🔰  Break Armor (all)",C.card,function()
     for _,p in ipairs(Players:GetPlayers()) do
         if p~=lp then safe(function() REM.BreakArmor:FireServer(p.Character) end) end
     end
@@ -920,17 +898,15 @@ toggle(ff,"Auto Farm","AutoFarm",function(v) setAutoFarm(v) end)
 section(ff,"Téléport Zones")
 local ZONES={"SafeZoneSpawn","ZonesLocales","FarmZones","RedZones","ZoneZombies","GUILD_Essayage"}
 for _,zname in ipairs(ZONES) do
-    actionBtn(ff,"📍  TP → "..zname,C.card,function()
+    actionBtn(ff,"📍  "..zname,C.card,function()
         local z=Workspace:FindFirstChild(zname,true)
         if z then
-            local root=getRoot(lp)
-            if root then
-                local pos=z:IsA("BasePart") and z.Position
-                    or (z:FindFirstChildOfClass("BasePart") and z:FindFirstChildOfClass("BasePart").Position)
-                if pos then
-                    root.CFrame=CFrame.new(pos+Vector3.new(0,5,0))
-                    safe(function() REM.TeleportPlayer:FireServer(pos+Vector3.new(0,5,0)) end)
-                end
+            local root=getRoot(lp) if not root then return end
+            local pos=z:IsA("BasePart") and z.Position
+                or (z:FindFirstChildOfClass("BasePart") and z:FindFirstChildOfClass("BasePart").Position)
+            if pos then
+                root.CFrame=CFrame.new(pos+Vector3.new(0,5,0))
+                safe(function() REM.TeleportPlayer:FireServer(pos+Vector3.new(0,5,0)) end)
             end
         end
     end)
@@ -952,7 +928,8 @@ slider(skf,"Vitesse Rainbow","RainbowSpeed",1,20)
 section(skf,"Wardrobe")
 actionBtn(skf,"🔓  Unlock All Skins",C.card,function()
     safe(function() REM.UnlockAllSkins:FireServer() end)
-    safe(function() rem{"Wardrobe","UnlockAll"}:FireServer() end)
+    local ua=rem{"Wardrobe","UnlockAll"}
+    if ua then safe(function() ua:FireServer() end) end
 end)
 actionBtn(skf,"👕  Appliquer Wardrobe",C.card,function()
     safe(function() REM.WardrobeApply:FireServer() end)
@@ -961,7 +938,169 @@ actionBtn(skf,"💾  Sauvegarder Wardrobe",C.card,function()
     safe(function() REM.WardrobeSave:FireServer() end)
 end)
 
--- Active premier onglet automatiquement
+-- ============================================================
+--  PARAMÈTRES — taille et zoom du menu
+-- ============================================================
+local prf=addTab("Params","⚙")
+section(prf,"Taille du menu")
+
+-- Largeur
+do
+    local row=Instance.new("Frame",prf)
+    row.Size=UDim2.new(1,0,0,48) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
+    local lbl=Instance.new("TextLabel",row)
+    lbl.Size=UDim2.new(1,-10,0,18) lbl.Position=UDim2.new(0,10,0,4)
+    lbl.BackgroundTransparency=1
+    lbl.Text="Largeur   "..tostring(WIN_W)
+    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=11
+    lbl.TextXAlignment=Enum.TextXAlignment.Left
+    local track=Instance.new("Frame",row)
+    track.Size=UDim2.new(1,-20,0,5) track.Position=UDim2.new(0,10,0,30)
+    track.BackgroundColor3=C.off track.BorderSizePixel=0
+    Instance.new("UICorner",track).CornerRadius=UDim.new(0,4)
+    local mn,mx=320,900
+    local pct=math.clamp((WIN_W-mn)/(mx-mn),0,1)
+    local fill=Instance.new("Frame",track)
+    fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=C.accent fill.BorderSizePixel=0
+    Instance.new("UICorner",fill).CornerRadius=UDim.new(0,4)
+    local knob=Instance.new("TextButton",track)
+    knob.Size=UDim2.new(0,13,0,13) knob.Position=UDim2.new(pct,-6,0.5,-6)
+    knob.BackgroundColor3=Color3.new(1,1,1) knob.Text="" knob.BorderSizePixel=0 knob.AutoButtonColor=false
+    Instance.new("UICorner",knob).CornerRadius=UDim.new(0,8)
+    local sliding=false
+    local function upd(inp)
+        local ax=track.AbsolutePosition.X local aw=track.AbsoluteSize.X
+        local t2=math.clamp((inp.Position.X-ax)/aw,0,1)
+        local val=math.round(mn+(mx-mn)*t2)
+        WIN_W=val fill.Size=UDim2.new(t2,0,1,0)
+        knob.Position=UDim2.new(t2,-6,0.5,-6)
+        lbl.Text="Largeur   "..tostring(val)
+        if showBody then
+            main.Size=UDim2.new(0,WIN_W,0,WIN_H)
+        else
+            main.Size=UDim2.new(0,WIN_W,0,HDR_H)
+        end
+        syncShadow()
+    end
+    knob.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true end end)
+    track.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true upd(i) end end)
+    UIS.InputChanged:Connect(function(i) if sliding then upd(i) end end)
+    UIS.InputEnded:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=false end end)
+end
+
+-- Hauteur
+do
+    local row=Instance.new("Frame",prf)
+    row.Size=UDim2.new(1,0,0,48) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
+    local lbl=Instance.new("TextLabel",row)
+    lbl.Size=UDim2.new(1,-10,0,18) lbl.Position=UDim2.new(0,10,0,4)
+    lbl.BackgroundTransparency=1
+    lbl.Text="Hauteur   "..tostring(WIN_H)
+    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=11
+    lbl.TextXAlignment=Enum.TextXAlignment.Left
+    local track=Instance.new("Frame",row)
+    track.Size=UDim2.new(1,-20,0,5) track.Position=UDim2.new(0,10,0,30)
+    track.BackgroundColor3=C.off track.BorderSizePixel=0
+    Instance.new("UICorner",track).CornerRadius=UDim.new(0,4)
+    local mn,mx=250,700
+    local pct=math.clamp((WIN_H-mn)/(mx-mn),0,1)
+    local fill=Instance.new("Frame",track)
+    fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=C.accent fill.BorderSizePixel=0
+    Instance.new("UICorner",fill).CornerRadius=UDim.new(0,4)
+    local knob=Instance.new("TextButton",track)
+    knob.Size=UDim2.new(0,13,0,13) knob.Position=UDim2.new(pct,-6,0.5,-6)
+    knob.BackgroundColor3=Color3.new(1,1,1) knob.Text="" knob.BorderSizePixel=0 knob.AutoButtonColor=false
+    Instance.new("UICorner",knob).CornerRadius=UDim.new(0,8)
+    local sliding=false
+    local function upd(inp)
+        local ax=track.AbsolutePosition.X local aw=track.AbsoluteSize.X
+        local t2=math.clamp((inp.Position.X-ax)/aw,0,1)
+        local val=math.round(mn+(mx-mn)*t2)
+        WIN_H=val fill.Size=UDim2.new(t2,0,1,0)
+        knob.Position=UDim2.new(t2,-6,0.5,-6)
+        lbl.Text="Hauteur   "..tostring(val)
+        if showBody then main.Size=UDim2.new(0,WIN_W,0,WIN_H) end
+        syncShadow()
+    end
+    knob.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true end end)
+    track.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true upd(i) end end)
+    UIS.InputChanged:Connect(function(i) if sliding then upd(i) end end)
+    UIS.InputEnded:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=false end end)
+end
+
+-- Zoom global (UIScale)
+do
+    local row=Instance.new("Frame",prf)
+    row.Size=UDim2.new(1,0,0,48) row.BackgroundColor3=C.card row.BorderSizePixel=0
+    Instance.new("UICorner",row).CornerRadius=UDim.new(0,7)
+    local lbl=Instance.new("TextLabel",row)
+    lbl.Size=UDim2.new(1,-10,0,18) lbl.Position=UDim2.new(0,10,0,4)
+    lbl.BackgroundTransparency=1
+    lbl.Text="Zoom UI   1.0×"
+    lbl.TextColor3=C.text lbl.Font=Enum.Font.Gotham lbl.TextSize=11
+    lbl.TextXAlignment=Enum.TextXAlignment.Left
+    local track=Instance.new("Frame",row)
+    track.Size=UDim2.new(1,-20,0,5) track.Position=UDim2.new(0,10,0,30)
+    track.BackgroundColor3=C.off track.BorderSizePixel=0
+    Instance.new("UICorner",track).CornerRadius=UDim.new(0,4)
+    local mn,mx=0.5,2.0
+    local initPct=(1.0-mn)/(mx-mn)
+    local fill=Instance.new("Frame",track)
+    fill.Size=UDim2.new(initPct,0,1,0) fill.BackgroundColor3=C.gold fill.BorderSizePixel=0
+    Instance.new("UICorner",fill).CornerRadius=UDim.new(0,4)
+    local knob=Instance.new("TextButton",track)
+    knob.Size=UDim2.new(0,13,0,13) knob.Position=UDim2.new(initPct,-6,0.5,-6)
+    knob.BackgroundColor3=Color3.new(1,1,1) knob.Text="" knob.BorderSizePixel=0 knob.AutoButtonColor=false
+    Instance.new("UICorner",knob).CornerRadius=UDim.new(0,8)
+    local sliding=false
+    local function upd(inp)
+        local ax=track.AbsolutePosition.X local aw=track.AbsoluteSize.X
+        local t2=math.clamp((inp.Position.X-ax)/aw,0,1)
+        local val=math.floor((mn+(mx-mn)*t2)*10+0.5)/10
+        fill.Size=UDim2.new(t2,0,1,0)
+        knob.Position=UDim2.new(t2,-6,0.5,-6)
+        lbl.Text="Zoom UI   "..string.format("%.1f",val).."×"
+        uiScale.Scale=val
+        syncShadow()
+    end
+    knob.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true end end)
+    track.InputBegan:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=true upd(i) end end)
+    UIS.InputChanged:Connect(function(i) if sliding then upd(i) end end)
+    UIS.InputEnded:Connect(function(i)
+        if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+            sliding=false end end)
+end
+
+section(prf,"Réinitialiser")
+actionBtn(prf,"↺  Reset taille par défaut",C.card,function()
+    WIN_W=520 WIN_H=400
+    uiScale.Scale=1.0
+    if showBody then main.Size=UDim2.new(0,WIN_W,0,WIN_H)
+    else main.Size=UDim2.new(0,WIN_W,0,HDR_H) end
+    syncShadow()
+end)
+
+-- ============================================================
+--  ACTIVE PREMIER ONGLET
+-- ============================================================
 do
     local first=true
     for _,t in pairs(TABS) do
@@ -972,4 +1111,4 @@ do
     end
 end
 
-warn("✅ PRADA LOADED · Guild Wars v3")
+warn("✅ PRADA v3 LOADED · Guild Wars")
