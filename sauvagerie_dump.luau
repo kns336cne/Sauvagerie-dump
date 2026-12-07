@@ -17,7 +17,18 @@ local cam = Workspace.CurrentCamera
 -- ============================================================
 --  REMOTES
 -- ============================================================
-local function safe(f,...) return pcall(f,...) end
+local reported = {}
+local function safe(f,...)
+    local ok, err = pcall(f,...)
+    if not ok then
+        local key = tostring(err)
+        if not reported[key] then reported[key]=true warn("[PRADA] "..key) end
+    end
+    return ok, err
+end
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    cam = Workspace.CurrentCamera
+end)
 local function rem(path)
     local cur = RS
     for _,s in ipairs(path) do
@@ -150,10 +161,70 @@ end
 -- ============================================================
 --  DRAWING
 -- ============================================================
+-- Roblox GUI renderer: works without executor Drawing support.
+local overlay = Instance.new("ScreenGui")
+overlay.Name="PradaOverlay"
+overlay.IgnoreGuiInset=true
+overlay.ResetOnSpawn=false
+local previous=CoreGui:FindFirstChild(overlay.Name)
+if previous then previous:Destroy() end
+overlay.Parent=CoreGui
 local function draw(cls, props)
-    local d = Drawing.new(cls)
-    for k,v in pairs(props) do d[k]=v end
-    return d
+    local values={Visible=false,Color=Color3.new(1,1,1),Thickness=1,Position=Vector2.zero,Size=Vector2.zero}
+    local object=Instance.new(cls=="Text" and "TextLabel" or "Frame")
+    object.BorderSizePixel=0
+    object.BackgroundTransparency=1
+    object.Parent=overlay
+    local stroke
+    if cls=="Square" or cls=="Circle" then
+        stroke=Instance.new("UIStroke",object)
+        if cls=="Circle" then Instance.new("UICorner",object).CornerRadius=UDim.new(1,0) end
+    end
+    if cls=="Text" then
+        object.Font=Enum.Font.Code
+        object.TextXAlignment=Enum.TextXAlignment.Center
+        object.AnchorPoint=Vector2.new(0.5,0)
+        object.Size=UDim2.fromOffset(300,22)
+    end
+    local function refresh()
+        object.Visible=values.Visible
+        if cls=="Text" then
+            object.Text=values.Text or ""
+            object.TextColor3=values.Color
+            object.TextSize=type(values.Size)=="number" and values.Size or 13
+            object.TextStrokeTransparency=values.Outline and 0 or 1
+            object.Position=UDim2.fromOffset(values.Position.X,values.Position.Y)
+        elseif cls=="Line" then
+            local from,to=values.From or Vector2.zero,values.To or Vector2.zero
+            local delta=to-from
+            object.AnchorPoint=Vector2.new(0.5,0.5)
+            object.Position=UDim2.fromOffset((from.X+to.X)/2,(from.Y+to.Y)/2)
+            object.Size=UDim2.fromOffset(delta.Magnitude,values.Thickness)
+            object.Rotation=math.deg(math.atan2(delta.Y,delta.X))
+            object.BackgroundTransparency=0
+            object.BackgroundColor3=values.Color
+        else
+            local size=cls=="Circle" and Vector2.new((values.Radius or 0)*2,(values.Radius or 0)*2) or values.Size
+            object.AnchorPoint=cls=="Circle" and Vector2.new(0.5,0.5) or Vector2.zero
+            object.Position=UDim2.fromOffset(values.Position.X,values.Position.Y)
+            object.Size=UDim2.fromOffset(math.max(0,size.X),math.max(0,size.Y))
+            object.BackgroundColor3=values.Color
+            object.BackgroundTransparency=values.Filled and 0 or 1
+            stroke.Enabled=not values.Filled
+            stroke.Color=values.Color
+            stroke.Thickness=values.Thickness
+        end
+    end
+    local proxy=setmetatable({}, {
+        __index=function(_,k)
+            if k=="Remove" then return function() object:Destroy() end end
+            return values[k]
+        end,
+        __newindex=function(_,k,v) values[k]=v refresh() end,
+    })
+    for k,v in pairs(props) do values[k]=v end
+    refresh()
+    return proxy
 end
 
 local espData = {}
@@ -169,7 +240,7 @@ local function ensureESP(p)
     if espData[p] then return end
     local d = {
         box    = draw("Square",{Visible=false,Filled=false,Thickness=1.5,Color=CFG.BoxColor}),
-        name   = draw("Text",  {Visible=false,Size=13,Font=Drawing.Fonts.UI,Outline=true,Color=Color3.new(1,1,1)}),
+        name   = draw("Text",  {Visible=false,Size=13,Font=0,Outline=true,Color=Color3.new(1,1,1)}),
         tracer = draw("Line",  {Visible=false,Thickness=1,Color=CFG.TracerColor}),
         hpBg   = draw("Square",{Visible=false,Filled=true,Color=Color3.new(0,0,0)}),
         hpFg   = draw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(80,220,80)}),
@@ -306,7 +377,7 @@ local function hookAll()
         setreadonly(mt, false)
         mt.__namecall = newcclosure(function(self, ...)
             local method = getnamecallmethod()
-            if method == "FireServer" then
+            if method == "FireServer" and (self==REM.Shoot or self==REM.Headshot) then
                 local args = {...}
 
                 -- Magic Bullet
@@ -322,11 +393,7 @@ local function hookAll()
                                     elseif typeof(v)=="CFrame"   then args[i]=CFrame.new(part.Position)
                                     elseif typeof(v)=="Instance" and v:IsA("BasePart") then args[i]=part end
                                 end
-                                if REM.DealDamage then
-                                    task.spawn(function()
-                                        safe(function() REM.DealDamage:FireServer(c, CFG.MBDamage, CFG.MBPart) end)
-                                    end)
-                                end
+                                -- No injected FireServer: prevents recursive hook calls.
                             end
                         end
                     end
@@ -360,7 +427,7 @@ local function hookAll()
         -- Delta fallback: setreadonly non dispo, hookAll silencieux
     end
 end
-hookAll()
+safe(hookAll)
 
 -- ============================================================
 --  HACKS SERVEUR
@@ -462,6 +529,22 @@ end
 --  PLAYER LOCAL
 -- ============================================================
 local flyConn, noclipConn
+local flyVelocity, flyGyro, flyHum
+local collisions=setmetatable({}, {__mode="k"})
+local function stopFly()
+    if flyConn then flyConn:Disconnect() flyConn=nil end
+    if flyVelocity then flyVelocity:Destroy() flyVelocity=nil end
+    if flyGyro then flyGyro:Destroy() flyGyro=nil end
+    if flyHum and flyHum.Parent then flyHum.PlatformStand=false end
+    flyHum=nil
+end
+local function stopNoclip()
+    if noclipConn then noclipConn:Disconnect() noclipConn=nil end
+    for part, value in pairs(collisions) do
+        if part.Parent then part.CanCollide=value end
+        collisions[part]=nil
+    end
+end
 
 local function startFly()
     if flyConn then return end  -- FIX: ne pas recréer si déjà actif
@@ -470,10 +553,13 @@ local function startFly()
     local hum  = c:FindFirstChildOfClass("Humanoid")
     if not root or not hum then return end
     hum.PlatformStand = true
+    flyHum=hum
     local bv = Instance.new("BodyVelocity",root)
+    flyVelocity=bv
     bv.MaxForce = Vector3.new(1e9,1e9,1e9)
     bv.Velocity = Vector3.zero
     local bg = Instance.new("BodyGyro",root)
+    flyGyro=bg
     bg.MaxTorque = Vector3.new(1e9,1e9,1e9)
     bg.D = 500
     flyConn = RunService.Heartbeat:Connect(function()
@@ -484,7 +570,7 @@ local function startFly()
             flyConn:Disconnect() flyConn=nil
             return
         end
-        local mv = Vector3.zero
+        local mv = hum.MoveDirection
         local cf = cam.CFrame
         if UIS:IsKeyDown(Enum.KeyCode.W) then mv=mv+cf.LookVector end
         if UIS:IsKeyDown(Enum.KeyCode.S) then mv=mv-cf.LookVector end
@@ -504,17 +590,22 @@ local function startNoclip()
         if not CFG.Noclip then noclipConn:Disconnect() noclipConn=nil return end
         local c = getChar(lp) if not c then return end
         for _,p in ipairs(c:GetDescendants()) do
-            if p:IsA("BasePart") then p.CanCollide=false end
+            if p:IsA("BasePart") then
+                if collisions[p]==nil then collisions[p]=p.CanCollide end
+                p.CanCollide=false
+            end
         end
     end)
 end
 
 -- FIX: Transparency au lieu de LocalTransparencyModifier (read-only sur R15)
+local transparency=setmetatable({}, {__mode="k"})
 local function setInvisible(v)
     local c = getChar(lp) if not c then return end
     for _,p in ipairs(c:GetDescendants()) do
         if p:IsA("BasePart") and p.Name~="HumanoidRootPart" then
-            p.Transparency = v and 1 or 0
+            if transparency[p]==nil then transparency[p]=p.LocalTransparencyModifier end
+            p.LocalTransparencyModifier = v and 1 or transparency[p]
         end
     end
 end
@@ -525,8 +616,7 @@ end
 RunService.Heartbeat:Connect(function(dt)
     -- FIX: /10 pour rainbow visible à toutes vitesses
     hue = (hue + dt * CFG.RainbowSpeed / 10) % 1
-    updateESP()
-    runAimbot()
+
     -- FIX: guard actif uniquement si flag ON et pas déjà une conn
     if CFG.Fly     and not flyConn     then startFly()    end
     if CFG.Noclip  and not noclipConn  then startNoclip() end
@@ -544,9 +634,15 @@ RunService.Heartbeat:Connect(function(dt)
     end
 end)
 
+RunService:BindToRenderStep("PradaVisuals", Enum.RenderPriority.Camera.Value+1, function()
+    if not cam then return end
+    safe(updateESP)
+    safe(runAimbot)
+end)
+
 lp.CharacterAdded:Connect(function()
     task.wait(0.5)
-    flyConn=nil noclipConn=nil
+    stopFly() stopNoclip()
     if CFG.Fly       then startFly()         end
     if CFG.Noclip    then startNoclip()      end
     if CFG.SpeedHack then setSpeedHack(true) end
@@ -1136,14 +1232,13 @@ section(pf,"Mouvement")
 toggle(pf,"Fly","Fly",function(v)
     if v then startFly()
     else
-        if flyConn then flyConn:Disconnect() flyConn=nil end
-        local h=getHum(lp) if h then h.PlatformStand=false end
+        stopFly()
     end
 end)
 slider(pf,"Vitesse Vol","FlySpeed",10,300)
 toggle(pf,"Noclip","Noclip",function(v)
     if v then startNoclip()
-    else if noclipConn then noclipConn:Disconnect() noclipConn=nil end
+    else stopNoclip()
     end
 end)
 toggle(pf,"Invisible","Invisible",function(v) setInvisible(v) end)
